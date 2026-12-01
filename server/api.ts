@@ -16,7 +16,7 @@ import { authRoutes, meRoutes } from "./auth";
 import { billingPublic, billingRoutes } from "./credits";
 import { coursesRoutes } from "./courses";
 import { sandboxRun, type KataRunner } from "./sandbox";
-import { gradingRoutes } from "./grading";
+import { gradingRoutes, isBoard } from "./grading";
 import { narrationRoutes } from "./narration";
 import { builderRoutes } from "./builder";
 import { libraryRoutes } from "./library";
@@ -59,6 +59,8 @@ export const defaultDeps = (over: Partial<Deps> = {}): Deps => ({
 });
 
 export const MAX_ANSWER = 8000;
+export const MAX_BOARD_ANSWER = 16_000; // notes next to a board: dictating for 45 minutes runs past 8000
+const MAX_SCENE = 1024 * 1024; // a saved board's JSON
 const MAX_TEXT = 20000;
 export const MAX_NOTE = 100_000;
 const SOURCES = ["typed", "dictated", "mixed"] as const;
@@ -66,12 +68,18 @@ const SOURCES = ["typed", "dictated", "mixed"] as const;
 export const str = (v: unknown, max: number, min = 0): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
 export const qualified = (v: unknown): v is string => str(v, 200, 1) && /^[^:]+:./.test(v);
 
-function parseSave(v: unknown): Omit<SavedAnswer, "id" | "createdAt"> | string {
+/** `board`: the challenge is a board challenge, so the answer may carry a board and its notes may be long or empty. */
+function parseSave(v: unknown, board: boolean): (Omit<SavedAnswer, "id" | "createdAt"> & { scene?: string }) | string {
   const b = (v ?? {}) as Record<string, unknown>;
   if (!qualified(b.challengeId)) return "Invalid challengeId";
   if (!str(b.levelId, 200, 1)) return "Invalid levelId";
   if (!str(b.prompt, MAX_TEXT, 1)) return "Invalid prompt";
-  if (!str(b.answer, MAX_ANSWER, 1)) return `Answer must be 1 to ${MAX_ANSWER} characters`;
+  const [min, max] = board ? [0, MAX_BOARD_ANSWER] : [1, MAX_ANSWER];
+  if (!str(b.answer, max, min)) return `Answer must be ${min} to ${max} characters`;
+  const elements = (b.board as { elements?: unknown } | null | undefined)?.elements;
+  if (b.board !== undefined && !(board && Array.isArray(elements))) return "Invalid board";
+  const scene = elements === undefined ? undefined : JSON.stringify({ elements });
+  if (scene && Buffer.byteLength(scene) > MAX_SCENE) return "Board must be under 1 MB";
   if (!SOURCES.includes(b.source as never)) return "Invalid source";
   if (b.seconds !== undefined && (typeof b.seconds !== "number" || !(b.seconds >= 0) || b.seconds > 86400)) return "Invalid seconds";
   const grade = b.grade === undefined ? undefined : parseGrade(b.grade);
@@ -83,6 +91,7 @@ function parseSave(v: unknown): Omit<SavedAnswer, "id" | "createdAt"> | string {
     ...(b.seconds !== undefined && { seconds: Math.round(b.seconds as number) }),
     ...(grade && { grade }),
     ...(b.selfScore !== undefined && { selfScore: b.selfScore as number }),
+    ...(scene && { scene }),
   };
 }
 
@@ -176,13 +185,17 @@ const guard: MiddlewareHandler<App> = async (c, next) => {
 const tooLarge = (c: Context) => err(c, 413, "too_large");
 const limits = {
   upload: bodyLimit({ maxSize: BUILD.uploadMaxBytes + 64 * 1024, onError: tooLarge }), // file plus multipart framing
+  grade: bodyLimit({ maxSize: 3 * 1024 * 1024, onError: tooLarge }), // a 1.5 MB board image in base64, plus notes
   course: bodyLimit({ maxSize: 2 * 1024 * 1024, onError: tooLarge }),
   other: bodyLimit({ maxSize: 256 * 1024, onError: tooLarge }),
 };
-/** 256 KB, except uploads (20 MB) and course re-uploads (2 MB). */
+/** 256 KB, except uploads (20 MB), grades (3 MB), and course re-uploads and saved answers (2 MB: a board scene). */
 const limitBody: MiddlewareHandler<App> = (c, next) => {
   const p = c.req.path, m = c.req.method;
-  const l = m === "POST" && p.endsWith("/builder/uploads") ? limits.upload : m === "PUT" && /\/courses\/[^/]+$/.test(p) ? limits.course : limits.other;
+  const l = m === "POST" && p.endsWith("/builder/uploads") ? limits.upload
+    : m === "POST" && p.endsWith("/grade") ? limits.grade
+    : (m === "PUT" && /\/courses\/[^/]+$/.test(p)) || (m === "POST" && p.endsWith("/answers")) ? limits.course
+    : limits.other;
   return l(c, next);
 };
 
@@ -292,19 +305,27 @@ export function createApi(over: Partial<Deps> = {}): Hono<App> {
       return c.body(null, 204);
     })
     .post("/answers", async (c) => {
-      const body = parseSave(await json(c));
+      const raw = ((await json(c)) ?? {}) as Record<string, unknown>;
+      const body = parseSave(raw, qualified(raw.challengeId) && (await isBoard(deps, c, raw.challengeId)));
       if (typeof body === "string") return err(c, 400, "invalid_request", {}, body);
-      const a: SavedAnswer = { id: crypto.randomUUID(), ...body, createdAt: new Date().toISOString() };
-      await db(c).prepare(
-        `INSERT INTO answers (id, course_id, challenge_id, level_id, prompt, answer, source, seconds, grade, self_score, created_at, user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        a.id, courseOf(a.challengeId), a.challengeId, a.levelId, a.prompt, a.answer, a.source,
-        a.seconds ?? null, a.grade ? JSON.stringify(a.grade) : null, a.selfScore ?? null, a.createdAt, user(c),
-      ).run();
+      const { scene, ...rest } = body;
+      const a: SavedAnswer = { id: crypto.randomUUID(), ...rest, createdAt: new Date().toISOString() };
+      db(c).tx((q) => {
+        q.run(
+          `INSERT INTO answers (id, course_id, challenge_id, level_id, prompt, answer, source, seconds, grade, self_score, created_at, user_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          a.id, courseOf(a.challengeId), a.challengeId, a.levelId, a.prompt, a.answer, a.source,
+          a.seconds ?? null, a.grade ? JSON.stringify(a.grade) : null, a.selfScore ?? null, a.createdAt, user(c),
+        );
+        if (scene) q.run("INSERT INTO answer_boards (answer_id, user_id, scene, created_at) VALUES (?, ?, ?, ?)", a.id, user(c), scene, a.createdAt);
+      });
       return c.json(a, 201);
     })
     .get("/answers", async (c) => c.json(await listAnswers(c, c.req.query("challengeId"))))
+    .get("/answers/:id/board", async (c) => {
+      const row = await db(c).prepare("SELECT scene FROM answer_boards WHERE answer_id = ? AND user_id = ?").bind(c.req.param("id"), user(c)).first<{ scene: string }>();
+      return row ? c.body(row.scene, 200, { "Content-Type": "application/json" }) : err(c, 404, "not_found", {}, "Board not found");
+    })
     .get("/export", async (c) => {
       c.header("Content-Type", "text/markdown; charset=utf-8");
       c.header("Content-Disposition", 'attachment; filename="answers.md"');

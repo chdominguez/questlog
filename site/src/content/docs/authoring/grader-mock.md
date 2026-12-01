@@ -26,6 +26,8 @@ Each grade scores the answer from 0 to 10 against the challenge's `keyPoints` an
 
 Write key points that are short, one idea each and checkable on their own. They are what the grader scores; the `model` answer is the reference.
 
+A written challenge with `board: true` is a design exercise: the learner draws on a whiteboard next to their notes, and the grader sees a snapshot of the board. Its grade adds a 0 to 10 score for each of requirements, data model, API, architecture and trade-offs. Notes can run to 16,000 characters.
+
 ## Mock exams
 
 `mock` adds a timed exam of written answers to the course.
@@ -39,6 +41,6 @@ Write key points that are short, one idea each and checkable on their own. They 
 | `title` | Shown on the mock exam screen. |
 | `seconds` | Time for the whole exam, a positive whole number. |
 
-The exam uses the boss level's written challenges. When the boss level has none, it takes up to 8 random written challenges from all levels. Add a mock only when that gives 3 or more questions, and allow about 90 seconds per question.
+The exam uses the boss level's written challenges. When the boss level has board challenges, it serves one of them at random, as a design interview: give it the time of a real one, such as 2700 seconds. When the boss level has no written challenges, it takes up to 8 random written challenges from all levels. Otherwise add a mock only when it gives 3 or more questions, and allow about 90 seconds per question.
 
 Learners pay for a mock exam once per session; every answer in the session is graded with no further charge. See [Mock exams](/learn/mock/) for how learners use it.

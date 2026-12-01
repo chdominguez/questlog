@@ -7,7 +7,7 @@ const LEGACY = ["answers", "notes", "kv", "push_subscriptions", "reminders"] as 
 /** Every other per-user table with a user_id column (docs/design/questie.md 3.6). */
 const OWNED = [
   "credit_ledger", "credit_balances", "billing_customers", "subscriptions", "course_opens", "uploads",
-  "mock_sessions", "narration_unlocks", "flags", "device_tokens",
+  "mock_sessions", "narration_unlocks", "flags", "device_tokens", "answer_boards",
 ] as const;
 /** kv rows under '' that mark one-time claims; they never move. */
 const MARKERS = "('claimed', 'claimed_local')";
