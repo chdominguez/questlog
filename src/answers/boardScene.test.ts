@@ -1,5 +1,5 @@
-import { expect, test, vi } from "vitest";
-import { describeScene, fitImage, loadDraft, saveDraft, type Elements } from "./boardScene";
+import { afterEach, expect, test, vi } from "vitest";
+import { describeScene, draftOf, fitImage, loadDraft, loadNotes, NOTES, saveDraft, saveNotes, type Elements } from "./boardScene";
 
 const el = (o: Record<string, unknown>) => ({ isDeleted: false, version: 1, ...o }) as unknown as Elements[number];
 
@@ -73,12 +73,20 @@ test("fitImage: PNG when it fits, WebP past 1 MB, then a shorter long edge; null
   expect((await run((m) => [m, 2 * MB])).type).toBeNull();
 });
 
-test("drafts keep only what is on the board, in the storage the draft names", () => {
+/** Map-backed localStorage and sessionStorage. */
+const stubStorage = () => {
   const stores = { localStorage: new Map<string, string>(), sessionStorage: new Map<string, string>() };
   for (const [name, m] of Object.entries(stores)) {
     vi.stubGlobal(name, { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v), removeItem: (k: string) => m.delete(k) });
   }
-  const level = { key: "ql.board.c:d", session: false }, mock = { key: "ql.board.m1.c:d", session: true };
+  return stores;
+};
+afterEach(() => { vi.unstubAllGlobals(); });
+
+test("drafts keep only what is on the board, in the storage the draft names", () => {
+  const stores = stubStorage();
+  const level = draftOf("board", "c:d"), mock = draftOf("board", "c:d", "m1");
+  expect([level, mock]).toEqual([{ key: "ql.board.c:d", session: false }, { key: "ql.board.m1.c:d", session: true }]);
   saveDraft(level, [el({ id: "r" }), el({ id: "x", isDeleted: true })]);
   expect(loadDraft(level)?.map((e) => e.id)).toEqual(["r"]);
   expect(loadDraft(mock)).toBeUndefined();
@@ -86,5 +94,43 @@ test("drafts keep only what is on the board, in the storage the draft names", ()
   expect([...stores.sessionStorage.keys()]).toEqual(["ql.board.m1.c:d"]);
   saveDraft(level, null);
   expect(stores.localStorage.size).toBe(0);
-  vi.unstubAllGlobals();
+});
+
+test("notes drafts keep the text, the answers and how it was written, apart for levels and each mock", () => {
+  const stores = stubStorage();
+  const level = draftOf("notes", "c:d"), mock = draftOf("notes", "c:d", "m1");
+  expect([level, mock]).toEqual([{ key: "ql.notes.c:d", session: false }, { key: "ql.notes.m1.c:d", session: true }]);
+  const qa = [{ q: "How many users?", a: "2,000 teams." }];
+  const notes = { text: `${NOTES}Scale: 50 writes a second`, qa, typed: true, dictated: true };
+  saveNotes(level, notes);
+  expect(loadNotes(level)).toEqual(notes);
+  expect(loadNotes(mock)).toBeUndefined(); // a mock never sees level drafts
+  saveNotes(mock, { ...notes, text: "Mock notes", typed: false });
+  expect(loadNotes(level)).toEqual(notes); // nor a level a mock's
+  expect(loadNotes(mock)).toEqual({ ...notes, text: "Mock notes", typed: false });
+  expect(loadNotes(draftOf("notes", "c:d", "m2"))).toBeUndefined(); // nor another mock's
+  saveNotes(mock, null);
+  expect(stores.sessionStorage.size).toBe(0);
+});
+
+test("notes drafts never hold the bare template, and skip what they can't read", () => {
+  const stores = stubStorage();
+  const d = draftOf("notes", "c:d");
+  const qa = [{ q: "How many users?", a: "2,000 teams." }];
+  for (const text of [` ${NOTES} `, "", " \n"]) {
+    saveNotes(d, { text: "Some notes", qa: [], typed: true, dictated: false });
+    saveNotes(d, { text, qa: [], typed: true, dictated: false }); // blank again: the stored draft goes
+    expect(stores.localStorage.has(d.key)).toBe(false);
+  }
+  saveNotes(d, { text: NOTES, qa, typed: false, dictated: false }); // paid answers keep it
+  expect(loadNotes(d)).toEqual({ text: NOTES, qa, typed: false, dictated: false });
+  for (const bad of [
+    "{nope", "null", "1", JSON.stringify({ text: NOTES, qa: [], typed: true }), JSON.stringify({ text: 1, qa: [] }),
+    JSON.stringify({ text: "x" }), JSON.stringify({ text: "x", qa: [null] }), JSON.stringify({ text: "x", qa: [{ q: "q" }] }),
+  ]) {
+    stores.localStorage.set(d.key, bad);
+    expect(loadNotes(d), bad).toBeUndefined();
+  }
+  stores.localStorage.set(d.key, JSON.stringify({ text: "x", qa: [] })); // flags default to not used
+  expect(loadNotes(d)).toEqual({ text: "x", qa: [], typed: false, dictated: false });
 });
