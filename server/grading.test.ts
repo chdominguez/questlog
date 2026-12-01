@@ -6,7 +6,7 @@ import { resolve } from "../src/course/registry";
 import { createApi, type Deps, type Env } from "./api";
 import { memoryDb } from "./db";
 import { testEnv } from "./env";
-import { claudeGrader, parseGrade } from "./grader";
+import { claudeGrader, claudeInterviewer, parseGrade, type InterviewInput } from "./grader";
 import { mockQuestions } from "./grading";
 
 // Fake credits ledger (WP4 owns the real one): one balance, charge = spend, run, refund on throw.
@@ -86,13 +86,15 @@ const post = (body: unknown, user = "u") => ({ method: "POST", headers: { "Conte
 
 let env: Env;
 let now: Date;
-let calls: { grade: number; improve: number };
-let fail: { grade: boolean; improve: boolean };
+let calls: { grade: number; improve: number; ask: number };
+let fail: { grade: boolean; improve: boolean; ask: boolean };
+let asked: InterviewInput[];
 beforeEach(() => {
   env = testEnv(memoryDb(), { ANTHROPIC_API_KEY: "k" });
   now = new Date("2026-11-22T10:00:00Z");
-  calls = { grade: 0, improve: 0 };
-  fail = { grade: false, improve: false };
+  calls = { grade: 0, improve: 0, ask: 0 };
+  fail = { grade: false, improve: false, ask: false };
+  asked = [];
   bank.balance = 100;
   bank.spent = [];
 });
@@ -103,6 +105,7 @@ const api = (over: Partial<Deps> = {}) => {
     session: async (c) => ({ id: c.req.header("x-test-user") ?? "u", email: "u@x.com", name: "U", emailVerified: true }),
     grader: () => async () => { calls.grade++; if (fail.grade) throw new Error("boom"); return grade; },
     improver: () => async () => { calls.improve++; if (fail.improve) throw new Error("boom"); return improvement; },
+    interviewer: () => async (i) => { calls.ask++; asked.push(i); if (fail.ask) throw new Error("boom"); return `Assume 50 writes a second. ${"x".repeat(500)}`; },
     now: () => now,
     ...over,
   });
@@ -248,7 +251,7 @@ test("board grades: every check runs before the charge", async () => {
     { board: { ...shot, edges: ["x".repeat(301)] } },
     { board: "x" },
     { challengeId: "d:w" }, // not a board challenge
-    { answer: "n".repeat(16_001) },
+    { answer: "n".repeat(24_001) },
     { board: undefined }, // nothing drawn and no notes
   ];
   for (const b of bad) expect((await g(b)).status, JSON.stringify(b).slice(0, 60)).toBe(400);
@@ -257,7 +260,7 @@ test("board grades: every check runs before the charge", async () => {
 
   expect((await g({})).status).toBe(200);
   expect((await g({ board: { ...shot, mime: "image/webp", image: webp } })).status).toBe(200);
-  expect((await g({ board: undefined, answer: "n".repeat(16_000) })).status).toBe(200); // notes only, at the board limit
+  expect((await g({ board: undefined, answer: "n".repeat(24_000) })).status).toBe(200); // notes only, at the board limit
   expect((await req("/grade", post({ challengeId: "d:w", answer: "n".repeat(8001) }, "board"))).status).toBe(400);
   expect(calls.grade).toBe(3);
 });
@@ -317,4 +320,55 @@ test("improve refuses board answers before charging", async () => {
   const a = (await (await req("/answers", post({ challengeId: "d:b1", levelId: "d:boss", prompt: "Design A", answer: "", source: "typed", grade, board: { elements: [] } }, "improve"))).json()) as SavedAnswer;
   expect((await req(`/answers/${a.id}/improve`, post({}, "improve"))).status).toBe(400);
   expect(bank.spent).toEqual([]);
+});
+
+test("interview: board challenges only, and every check runs before the charge", async () => {
+  const req = api();
+  const ask = (body: object) => req("/interview", post({ challengeId: "d:b1", question: "How many users?", history: [], ...body }, "asker"));
+  const bad = [
+    { challengeId: "d:w" }, { challengeId: "t:q" }, { challengeId: undefined }, // not a board challenge, not written, missing
+    { question: "" }, { question: "x".repeat(301) }, { question: undefined },
+    { history: undefined }, { history: "x" }, { history: Array(13).fill({ q: "q", a: "a" }) },
+    { history: [{ q: "x".repeat(301), a: "a" }] }, { history: [{ q: "q", a: "x".repeat(401) }] }, { history: [{ q: "q" }] },
+  ];
+  for (const b of bad) expect((await ask(b)).status, JSON.stringify(b).slice(0, 60)).toBe(400);
+  expect((await ask({ challengeId: "d:nope" })).status).toBe(404);
+  expect(bank.spent).toEqual([]);
+  expect(calls.ask).toBe(0);
+  expect((await api({ interviewer: () => null })("/interview", post({ challengeId: "d:b1", question: "Q?", history: [] }, "asker"))).status).toBe(503);
+});
+
+test("interview: 1 credit a question, refunded when the model fails; answers stop at 400 characters", async () => {
+  const req = api();
+  const history = [{ q: "Regions?", a: "One region." }];
+  const res = await req("/interview", post({ challengeId: "d:b1", question: "How many users?", history }, "asker2"));
+  expect(res.status).toBe(200);
+  const { answer } = (await res.json()) as { answer: string };
+  expect(answer).toHaveLength(400);
+  expect(answer.startsWith("Assume 50 writes a second.")).toBe(true);
+  expect(asked).toEqual([{ prompt: "Design A", model: "M", keyPoints: ["a", "b"], lang: "en", question: "How many users?", history }]);
+  expect(bank.balance).toBe(99);
+
+  fail.ask = true;
+  const bad = await req("/interview", post({ challengeId: "d:b1", question: "And regions?", history }, "asker2"));
+  expect(bad.status).toBe(502);
+  expect(await bad.json()).toMatchObject({ code: "ai_failed", refunded: true });
+  expect(bank.balance).toBe(99);
+  expect(bank.spent.map((s) => s.action)).toEqual(["ask", "ask"]);
+});
+
+test("the interviewer sees the hidden challenge, the transcript and the question, on a fast model at low effort", async () => {
+  const sent: { model: string; output_config: unknown; system: string; messages: unknown[] }[] = [];
+  const client = { messages: { create: async (p: (typeof sent)[number]) => {
+    sent.push(p);
+    return { stop_reason: "end_turn", content: [{ type: "thinking", thinking: "", signature: "s" }, { type: "text", text: " Assume 2,000 clinics. " }] };
+  } } } as unknown as Anthropic;
+  const req = api({ interviewer: () => claudeInterviewer("k", client) });
+  const res = await req("/interview", post({ challengeId: "d:b1", question: "How many clinics?", history: [{ q: "Regions?", a: "EU only." }] }, "asker3"));
+  expect(await res.json()).toEqual({ answer: "Assume 2,000 clinics." });
+  expect(sent[0]).toMatchObject({ model: "claude-haiku-5-5", output_config: { effort: "low" } });
+  expect(sent[0].system).toContain("<problem>\nDesign A\n</problem>");
+  expect(sent[0].system).toContain("<reference_design>\nM\n</reference_design>");
+  expect(sent[0].system).toContain("Never reveal, sketch or judge a design");
+  expect(sent[0].messages).toEqual([{ role: "user", content: "<transcript>\nQ: Regions?\nA: EU only.\n</transcript>\n\n<question>\nHow many clinics?\n</question>" }]);
 });

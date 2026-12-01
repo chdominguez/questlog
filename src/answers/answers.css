@@ -26,6 +26,13 @@
 .wa-error { color: var(--bad); }
 .wa-notice { color: var(--gold); }
 .wa-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.wa-ask { display: grid; gap: var(--s-3); }
+.wa-ask-row { display: flex; gap: var(--s-2); }
+.wa-ask-row .scr-input { flex: 1; min-width: 0; }
+.wa-qa { margin: 0; display: grid; gap: var(--s-1); }
+.wa-qa dt { color: var(--muted); font-size: var(--t-sm); }
+.wa-qa dt:not(:first-child) { margin-top: var(--s-2); }
+.wa-qa dd { margin: 0; overflow-wrap: anywhere; }
 .wa-model, .gv-improved { border-top: 1px solid var(--line); padding-top: var(--s-3); }
 .wa h4 { margin: 0 0 var(--s-2); font: 500 var(--t-sm) var(--f-body); color: var(--muted); }
 .wa-explain { margin-top: var(--s-2); color: var(--muted); }

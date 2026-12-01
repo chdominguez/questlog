@@ -153,8 +153,8 @@ test("a board answer saves its scene apart: lists leave it out, only its owner r
   const a = (await r.json()) as SavedAnswer;
   expect(a).not.toHaveProperty("board");
   expect(a).not.toHaveProperty("scene");
-  expect((await app.req("/answers", post({ ...base, answer: "n".repeat(16_000) }))).status).toBe(201);
-  expect((await app.req("/answers", post({ ...base, answer: "n".repeat(16_001) }))).status).toBe(400);
+  expect((await app.req("/answers", post({ ...base, answer: "n".repeat(24_000) }))).status).toBe(201);
+  expect((await app.req("/answers", post({ ...base, answer: "n".repeat(24_001) }))).status).toBe(400);
   expect((await app.req("/answers", post({ ...base, board: { elements: "x" } }))).status).toBe(400);
   expect((await app.req("/answers", post({ ...base, board: { elements: ["x".repeat(1024 * 1024)] } }))).status).toBe(400);
   // Not a board challenge: no board, and the usual 1 to 8000 characters.

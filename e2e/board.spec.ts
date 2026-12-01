@@ -53,7 +53,17 @@ test("draw on a board challenge, grade it and reopen the board in Answers", asyn
   await expect.poll(drafts).toHaveLength(1);
   await page.reload();
   await expect(canvas).toBeVisible({ timeout: 20_000 });
+
+  // A clarifying question: its answer shows, and both go to the grader with the notes.
+  await page.getByRole("textbox", { name: "Question" }).fill("How many users?");
+  await page.getByRole("button", { name: /Ask 1/ }).click();
+  await expect(page.getByText("Assume 2,000 teams and 50 writes a second at peak.")).toBeVisible();
+  const graded = page.waitForRequest((r) => r.url().endsWith("/api/grade"));
+  const saved = page.waitForRequest((r) => r.url().endsWith("/api/answers") && r.method() === "POST");
   await page.getByRole("button", { name: /Grade 2/ }).click();
+  const clarification = "Clarifications:\nQ: How many users?\nA: Assume 2,000 teams and 50 writes a second at peak.";
+  expect((await graded).postDataJSON().answer).toContain(clarification);
+  expect((await saved).postDataJSON().answer).toContain(clarification);
   await expect(page.getByText("Board: API")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("img", { name: /out of 10/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Stronger answer/ })).toHaveCount(0);
