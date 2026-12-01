@@ -73,7 +73,7 @@ export interface ApiErrorBody { error: string; code: ErrorCode; [extra: string]:
 
 export interface Health { ok: true; commit: string; grader: boolean; narration: boolean }
 
-export type Action = "course_topic" | "course_files" | "course_web" | "grade" | "improve" | "mock" | "narration" | "ask";
+export type Action = "course_topic" | "course_files" | "course_web" | "grade" | "board_grade" | "improve" | "mock" | "narration" | "ask";
 export type Costs = Record<Action, number>;
 
 export interface Subscription {

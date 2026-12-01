@@ -16,7 +16,7 @@ import "./billing.css";
 
 const COST_ROWS: [Action, string][] = [
   ["course_topic", "Course from a topic"], ["course_files", "Course from files, notes, URL or repo"], ["course_web", "Course from web research"],
-  ["grade", "Grade an answer"], ["improve", "Stronger answer"], ["ask", "Interviewer question"], ["mock", "Mock exam"], ["narration", "Narrated lesson"],
+  ["grade", "Grade an answer"], ["board_grade", "Grade a whiteboard"], ["improve", "Stronger answer"], ["ask", "Interviewer question"], ["mock", "Mock exam"], ["narration", "Narrated lesson"],
 ];
 const STORE = { app_store: "App Store", play_store: "Google Play" } as const;
 

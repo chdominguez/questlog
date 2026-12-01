@@ -13,6 +13,7 @@ export const costs = ([
   ["Course from files, notes, a URL or a repo", COSTS.course_files, "/ai/files/"],
   ["Course from web research, with citations", COSTS.course_web, "/ai/research/"],
   ["Grade a written answer", COSTS.grade, "/learn/written/"],
+  ["Grade a whiteboard design, with rubric scores", COSTS.board_grade, "/learn/whiteboard/"],
   ["Stronger answer and corrections", COSTS.improve, "/learn/written/"],
   ["Mock exam session", COSTS.mock, "/learn/mock/"],
   ["Clarifying question to the AI interviewer", COSTS.ask, "/learn/whiteboard/"],
