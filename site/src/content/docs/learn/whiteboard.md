@@ -16,7 +16,7 @@ The board takes the wide side of the screen, with the question and your notes be
 - Press the microphone to [dictate](/learn/written/#dictation) into your notes, in the course language.
 - The corners button at the top right of the board turns it full screen. Press it again to come back.
 - The board follows the app's light or dark theme.
-- The board saves as you draw, so a reload brings it back.
+- Your board, notes and the interviewer's answers save as you go, so a reload brings them back.
 
 A timer, when the challenge has one, is a soft limit: past zero it counts overtime and never cuts you off.
 
@@ -64,7 +64,7 @@ When a course's boss level has whiteboard challenges, its [mock exam](/learn/moc
 
 ## Your boards, kept
 
-Every attempt is saved with your board, your notes and the interviewer's answers, and a graded one with its full rubric. Open the course's **Answers** tab, pick the attempt and press **Show board**: the board reopens as you left it, read-only.
+Every attempt you grade or rate is saved with your board, your notes and the interviewer's answers, and a graded one with its full rubric. Open the course's **Answers** tab, pick the attempt and press **Show board**: the board reopens as you left it, read-only.
 
 ## Practice with System design interviews
 
