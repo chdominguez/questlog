@@ -12,6 +12,14 @@ export interface BoardShot { image: string; mime: "image/png" | "image/webp"; la
 
 export type RubricArea = "requirements" | "data" | "api" | "architecture" | "tradeoffs";
 
+/** A clarifying question to the interviewer on a board challenge, and its answer. */
+export interface InterviewTurn { q: string; a: string }
+export interface InterviewRequest {
+  challengeId: string; // a board challenge
+  question: string; // 1-300 characters
+  history: InterviewTurn[]; // earlier turns, oldest first: at most 12, q up to 300 and a up to 400 characters
+}
+
 export interface Grade {
   score: number; // 0-10
   covered: string[]; // key points the answer covered
@@ -65,7 +73,7 @@ export interface ApiErrorBody { error: string; code: ErrorCode; [extra: string]:
 
 export interface Health { ok: true; commit: string; grader: boolean; narration: boolean }
 
-export type Action = "course_topic" | "course_files" | "course_web" | "grade" | "improve" | "mock" | "narration";
+export type Action = "course_topic" | "course_files" | "course_web" | "grade" | "improve" | "mock" | "narration" | "ask";
 export type Costs = Record<Action, number>;
 
 export interface Subscription {
@@ -156,6 +164,7 @@ export interface DeviceInput { token: string; platform: "ios" | "android" }
 // POST   /api/answers      body Omit<SavedAnswer,"id"|"createdAt"> & { board?: { elements } } -> 201 SavedAnswer
 // GET    /api/answers      ?challengeId=              -> SavedAnswer[] (newest first, without boards)
 // GET    /api/answers/:id/board                       -> { elements } (Excalidraw scene of a board answer) | 404
+// POST   /api/interview    body InterviewRequest      -> { answer } (up to 400 characters; 1 credit)
 // GET    /api/export                                  -> text/markdown, all answers grouped by challenge
 // GET    /api/progress                                -> SyncedProgress | 404
 // PUT    /api/progress     body SyncedProgress        -> { stored: boolean } (stored only when newer)
