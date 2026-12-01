@@ -3,12 +3,14 @@ import type { Challenge, Level } from "../course/schema";
 export type Written = Extract<Challenge, { type: "written" }>;
 export type MockQuestion = { challenge: Written; levelId: string };
 
-/** Written challenges of the boss level; otherwise up to `n` random written challenges from all levels. */
+/** One random board challenge of the boss level, else its written challenges; otherwise up to `n` random written challenges from all levels. */
 export function pickMockQuestions(levels: Level[], n = 8, rnd = Math.random): MockQuestion[] {
   const written = (l: Level) =>
     l.challenges.filter((c): c is Written => c.type === "written").map((challenge) => ({ challenge, levelId: l.id }));
   const boss = levels.find((l) => l.boss);
   const fromBoss = boss ? written(boss) : [];
+  const boards = fromBoss.filter((q) => q.challenge.board);
+  if (boards.length) return [boards[Math.floor(rnd() * boards.length)]];
   if (fromBoss.length) return fromBoss;
   const pool = levels.flatMap(written);
   for (let i = pool.length - 1; i > 0; i--) {

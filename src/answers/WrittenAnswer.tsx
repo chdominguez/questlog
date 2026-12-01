@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Microphone } from "@phosphor-icons/react";
 import type { Challenge } from "../course/schema";
-import type { Grade, SavedAnswer } from "../../shared/api-types";
+import type { Grade, GradeRequest, SavedAnswer } from "../../shared/api-types";
 import { Md } from "../ui/Md";
 import { Snippet } from "../code/Snippet";
 import { play } from "../audio/sfx";
@@ -15,12 +15,17 @@ import { GradeView, ScorePill, Stronger } from "./GradeView";
 import { fmtDate, insertAt, mmss, SELF_RATINGS, SOURCE_LABEL, sourceOf } from "./text";
 import { scoreOf } from "../../shared/group";
 import { courseById, courseOf } from "../course/registry";
+import { describeScene, live, saveDraft, type Draft, type Elements } from "./boardScene";
 import "./answers.css";
+
+const Board = lazy(() => import("./Board"));
 
 type Written = Extract<Challenge, { type: "written" }>;
 type Phase = "edit" | "grading" | "graded" | "improving" | "rating" | "rated";
 
-const MAX = 8000; // matches server MAX_ANSWER
+const MAX = 8000, BOARD_MAX = 16_000; // match server MAX_ANSWER and MAX_BOARD_ANSWER
+const NOTES = "Functional:\nNon-functional:\nScale:\nOut of scope:\nAPI:\n";
+const SCENE_MAX = 1024 * 1024; // matches server MAX_SCENE
 
 export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, mockId, onMockFailed }: {
   challenge: Written; levelId: string; onDone: (score: number) => void;
@@ -33,9 +38,11 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
 }) {
   const { me } = useSession();
   const ai = me?.features.ai !== false;
+  const board = !!challenge.board;
+  const max = board ? BOARD_MAX : MAX;
   /** " · <n> credits refunded" when billing is on and the action was paid. */
   const refunded = (cost: "grade" | "improve") => (me?.credits ? ` · ${me.credits.costs[cost]} credits refunded` : "");
-  const [text, setText] = useState("");
+  const [text, setText] = useState(board ? NOTES : "");
   const [phase, setPhase] = useState<Phase>("edit");
   const [grade, setGrade] = useState<Grade | null>(null);
   const [selfScore, setSelfScore] = useState<number | null>(null);
@@ -44,10 +51,14 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const [previous, setPrevious] = useState<SavedAnswer[]>([]);
   const [improveFailed, setImproveFailed] = useState(false);
   const [answerId, setAnswerId] = useState<string | null>(null);
+  const [drawn, setDrawn] = useState(false);
+  const scene = useRef<Elements>([]);
+  // A mock's board never meets level practice or another mock: its own key, in sessionStorage like the mock session.
+  const [draft] = useState<Draft | undefined>(() => (board ? { key: `ql.board.${mockId ? `${mockId}.` : ""}${challenge.id}`, session: !!mockId } : undefined));
   const used = useRef({ typed: false, dictated: false });
   const startedAt = useRef(Date.now());
   const area = useRef<HTMLTextAreaElement>(null);
-  const textRef = useRef("");
+  const textRef = useRef(board ? NOTES : "");
   const caret = useRef(0);
   const pendingCaret = useRef<number | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -61,8 +72,8 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const dict = useDictation((chunk) => {
     if (phaseRef.current !== "edit") return; // a final result can land after stop(), once grading started
     const r = insertAt(textRef.current, caret.current, chunk);
-    textRef.current = r.text.slice(0, MAX);
-    caret.current = Math.min(r.pos, MAX);
+    textRef.current = r.text.slice(0, max);
+    caret.current = Math.min(r.pos, max);
     pendingCaret.current = caret.current;
     used.current.dictated = true;
     setText(textRef.current);
@@ -74,19 +85,32 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     return () => { live = false; };
   }, [challenge.id]);
 
+  /** Something to grade or save: notes beyond the board template, or a drawing. */
+  const answered = () => {
+    const t = textRef.current.trim();
+    return (!!t && t !== NOTES.trim()) || live(scene.current).length > 0;
+  };
+
   const record = (extra: Pick<SavedAnswer, "grade" | "selfScore">) => {
     saved.current = true;
+    const elements = live(scene.current);
+    // A board past the server's limit stays out; the notes and the grade still save.
+    const withBoard = board && new TextEncoder().encode(JSON.stringify({ elements })).length <= SCENE_MAX;
     return saveAnswer({
       challengeId: challenge.id, levelId, prompt: challenge.prompt, answer: textRef.current.trim(),
       source: sourceOf(used.current.typed, used.current.dictated),
       seconds: Math.round((Date.now() - startedAt.current) / 1000),
       ...extra,
+      ...(withBoard && { board: { elements } }),
+    }).then((a) => {
+      if (draft) saveDraft(draft, null); // on the server now: the next attempt starts blank, like the notes
+      return a;
     });
   };
 
   useEffect(() => () => {
     abort.current?.abort();
-    if (saveOnExit && !saved.current && textRef.current.trim()) record({}).catch(() => {});
+    if (saveOnExit && !saved.current && answered()) record({}).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -116,13 +140,21 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     setAnswerId(a?.id ?? null);
   }
 
+  /** The board for the grader, when something is drawn. */
+  async function shot(): Promise<Pick<GradeRequest, "board">> {
+    const { snapshot } = await import("./Board"); // already loaded: the board is on screen
+    const img = await snapshot(scene.current);
+    return img ? { board: { ...img, ...describeScene(scene.current) } } : {};
+  }
+
   async function correct() {
-    if (!editing || !text.trim() || !ai || isDemo) return;
+    if (!editing || !answered() || !ai || isDemo) return;
     setPhase("grading");
     setNotice("");
     abort.current = new AbortController();
     try {
-      const g = await gradeAnswer({ challengeId: challenge.id, answer: text.trim(), ...(mockId && { mockId }) }, newKey(), abort.current.signal);
+      const extra = board ? await shot() : {};
+      const g = await gradeAnswer({ challengeId: challenge.id, answer: text.trim(), ...(mockId && { mockId }), ...extra }, newKey(), abort.current.signal);
       setGrade(g);
       setPhase("graded");
       await save({ grade: g });
@@ -163,7 +195,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   async function rate(score: number) {
     setSelfScore(score);
     setPhase("rated");
-    if (text.trim()) await save({ selfScore: score });
+    if (answered()) await save({ selfScore: score });
     onDone(score);
   }
 
@@ -171,15 +203,18 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const syncCaret = () => { caret.current = area.current?.selectionStart ?? textRef.current.length; };
   const graded = phase === "graded" || phase === "improving";
   const showModel = graded || phase === "rating" || phase === "rated";
+  const hasAnswer = (!!text.trim() && text.trim() !== NOTES.trim()) || drawn;
 
-  return (
-    <div className="wa card">
-      <div className="wa-prompt">
-        <Md text={challenge.prompt} />
-        {challenge.seconds ? (
-          <span className={`wa-timer${left <= 10 ? " wa-timer-low" : ""}`} role="timer" aria-label={left < 0 ? "Overtime" : "Time left"}>{left < 0 ? `+${mmss(-left)}` : mmss(left)}</span>
-        ) : null}
-      </div>
+  const prompt = (
+    <div className="wa-prompt">
+      <Md text={challenge.prompt} />
+      {challenge.seconds ? (
+        <span className={`wa-timer${left <= 10 ? " wa-timer-low" : ""}`} role="timer" aria-label={left < 0 ? "Overtime" : "Time left"}>{left < 0 ? `+${mmss(-left)}` : mmss(left)}</span>
+      ) : null}
+    </div>
+  );
+  const rest = (
+    <>
       {challenge.code && <Snippet lang={challenge.code.lang} src={challenge.code.src} />}
 
       <div className={`wa-field${dict.recording ? " is-rec" : ""}`}>
@@ -187,7 +222,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
           ref={area}
           value={text}
           rows={4}
-          maxLength={MAX}
+          maxLength={max}
           readOnly={!editing}
           aria-label="Your answer"
           onChange={(e) => {
@@ -221,11 +256,11 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       {(phase === "edit" || phase === "grading") && (
         <div className="wa-actions">
           {ai && (mockId ? (
-            <button type="button" className="btn" onClick={correct} disabled={!text.trim() || phase === "grading"} aria-keyshortcuts="Control+Enter Meta+Enter">
+            <button type="button" className="btn" onClick={correct} disabled={!hasAnswer || phase === "grading"} aria-keyshortcuts="Control+Enter Meta+Enter">
               {phase === "grading" ? "Grading…" : "Grade"}
             </button>
           ) : (
-            <CostButton action="grade" label="Grade" busy={phase === "grading"} busyLabel="Grading…" disabled={!text.trim()} keyshortcuts="Control+Enter Meta+Enter" onPress={correct} />
+            <CostButton action="grade" label="Grade" busy={phase === "grading"} busyLabel="Grading…" disabled={!hasAnswer} keyshortcuts="Control+Enter Meta+Enter" onPress={correct} />
           ))}
           <button type="button" className="btn ghost" onClick={() => setPhase("rating")} disabled={phase === "grading"}>
             Show model answer
@@ -243,7 +278,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
         </section>
       )}
 
-      {grade && graded && !grade.improved && answerId && (
+      {grade && graded && !grade.improved && answerId && !board && (
         <div className="wa-actions">
           <CostButton action="improve" label={improveFailed ? "Retry" : "Stronger answer"} busy={phase === "improving"} busyLabel="Writing…" className="btn ghost" onPress={improve} />
         </div>
@@ -252,7 +287,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       {phase === "rating" && (
         <div className="wa-actions" role="group" aria-label="Self-rating">
           {SELF_RATINGS.map((r) => (
-            <button key={r.label} type="button" className="btn ghost" disabled={!text.trim() && r.score > 2} onClick={() => rate(r.score)}>{r.label}</button>
+            <button key={r.label} type="button" className="btn ghost" disabled={!hasAnswer && r.score > 2} onClick={() => rate(r.score)}>{r.label}</button>
           ))}
         </div>
       )}
@@ -276,6 +311,19 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
           </ul>
         </details>
       )}
+    </>
+  );
+
+  if (!board) return <div className="wa card">{prompt}{rest}</div>;
+  return (
+    <div className="wa-board card">
+      {prompt}
+      <div className="wab">
+        <Suspense fallback={null}>
+          <Board draft={draft} readOnly={!editing} onChange={(els) => { scene.current = els; setDrawn(els.some((e) => !e.isDeleted)); }} />
+        </Suspense>
+      </div>
+      <div className="wa">{rest}</div>
     </div>
   );
 }

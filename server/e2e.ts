@@ -64,6 +64,7 @@ const LEVELS = [
     challenges: [
       { id: "explain", type: "written", prompt: "Why does a list keep order?", model: "So items can be read by their position.", keyPoints: ["position", "index"] },
       { id: "last-index", type: "quiz", prompt: "Index of the last of 3 items?", options: ["2", "3"], answer: 0 },
+      { id: "list-api", type: "written", board: true, prompt: "Design a shared to-do list service.", model: "Lists and items tables; REST endpoints per list.", keyPoints: ["lists and items", "endpoints"] },
     ],
   },
 ];
@@ -85,9 +86,19 @@ const anthropic = {
   } } },
 } as unknown as Anthropic;
 
-const grader: Deps["grader"] = () => async (i) => (i.answer.length > 40
-  ? { score: 9, covered: ["position", "index"], missing: [], mistakes: [] }
-  : { score: 4, covered: ["position"], missing: ["index"], mistakes: ["Too short"] }) satisfies Grade;
+const grader: Deps["grader"] = () => async (i) => ({
+  ...(i.answer.length > 40
+    ? { score: 9, covered: ["position", "index"], missing: [], mistakes: [] }
+    : { score: 4, covered: ["position"], missing: ["index"], mistakes: ["Too short"] }),
+  // Rubric rows only when a board image arrived, naming the labels read off it.
+  ...(i.board && { rubric: [
+    { area: "requirements", score: 6, note: `Board: ${i.board.labels.join(", ")}` },
+    { area: "data", score: 8, note: "One relational database fits." },
+    { area: "api", score: 4, note: "No pagination on the list endpoints." },
+    { area: "architecture", score: 7, note: "Every component earns its place." },
+    { area: "tradeoffs", score: 3, note: "No numbers behind the choices." },
+  ] }),
+}) satisfies Grade;
 const improver: Deps["improver"] = () => async () => ({ improved: "A list keeps order so each item has an index and can be read by position.", corrections: [{ quote: "order", fix: "keeps insertion order" }] });
 
 // ---- Stripe: checkout page on this server, signed webhooks into the API ----
