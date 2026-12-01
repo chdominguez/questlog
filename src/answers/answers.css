@@ -36,6 +36,31 @@
 .wa-prev p { margin: var(--s-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .wa-prev-meta { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; color: var(--muted); font-size: var(--t-sm); }
 
+/* Board challenges: the board left of the prompt and notes, stacked on narrow screens */
+.wrap:has(.wa-board) { max-width: 1280px; }
+@media (min-width: 1100px) { /* the notebook margin line moves left of the wider column */
+  body:has(.wa-board) { background-image: linear-gradient(90deg, transparent calc(50% - 672px), var(--margin) calc(50% - 672px), var(--margin) calc(50% - 670px), transparent calc(50% - 670px)), repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px); }
+}
+.wa-board {
+  display: grid; gap: var(--s-4); min-width: 0; align-items: start;
+  /* 2:1 keeps the board past 730 px on a laptop, where Excalidraw switches to its phone layout */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "board prompt" "board side";
+}
+.wa-board > .wa-prompt { grid-area: prompt; }
+.wa-board > .wab { grid-area: board; }
+.wa-board > .wa { grid-area: side; }
+.wab { position: relative; height: max(420px, 75vh); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.wab-in { position: absolute; inset: 0; }
+.wab-in.full { position: fixed; z-index: 25; }
+.wab .excalidraw .HintViewer { display: none; } /* Excalidraw's usage hints */
+@media (max-width: 960px) {
+  .wa-board { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "prompt" "board" "side"; }
+  .wab { height: max(360px, 65vh); }
+}
+@media (max-width: 520px) { /* edge to edge: Excalidraw's toolbar needs the phone's full width */
+  .wab { width: 100vw; margin-inline: calc(50% - 50vw); border-inline: 0; border-radius: 0; }
+}
+
 /* Grade */
 .gv { display: grid; gap: var(--s-3); }
 .gv-head { display: flex; gap: var(--s-4); align-items: flex-start; }
@@ -46,6 +71,8 @@
 .gv-bad h4 { color: var(--bad); }
 .gv-improved p { margin: 0; white-space: pre-wrap; }
 .gv-fixes ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-1); }
+.gv-rubric { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.gv-rubric li { display: grid; grid-template-columns: 8.5em auto minmax(0, 1fr); gap: var(--s-3); align-items: baseline; padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
 .gv-quote { color: var(--bad-ink); }
 .gv-fix { color: var(--ok-ink); }
 .ring { flex: none; }
@@ -88,4 +115,6 @@
 .mock-avg { display: flex; gap: var(--s-4); align-items: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) {
   .gv-head { flex-direction: column; }
+  .gv-rubric li { grid-template-columns: minmax(0, 1fr) auto; }
+  .gv-rubric li > span { grid-column: 1 / -1; }
 }

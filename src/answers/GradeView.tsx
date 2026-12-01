@@ -1,4 +1,4 @@
-import type { Grade } from "../../shared/api-types";
+import type { Grade, RubricArea } from "../../shared/api-types";
 import "./answers.css";
 
 const tone = (s: number) => (s >= 7 ? "ok" : s >= 4 ? "mid" : "bad");
@@ -28,6 +28,8 @@ function List({ title, items, kind }: { title: string; items: string[]; kind: st
   );
 }
 
+const AREA: Record<RubricArea, string> = { requirements: "Requirements", data: "Data model", api: "API", architecture: "Architecture", tradeoffs: "Trade-offs" };
+
 export function GradeView({ grade }: { grade: Grade }) {
   return (
     <div className="gv">
@@ -39,6 +41,17 @@ export function GradeView({ grade }: { grade: Grade }) {
           <List title="Mistakes" items={grade.mistakes} kind="bad" />
         </div>
       </div>
+      {!!grade.rubric?.length && (
+        <ul className="gv-rubric">
+          {grade.rubric.map((r, i) => (
+            <li key={i}>
+              <b>{AREA[r.area]}</b>
+              <ScorePill score={r.score} />
+              <span>{r.note}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <Stronger grade={grade} />
     </div>
   );

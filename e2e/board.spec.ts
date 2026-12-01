@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+
+// A board challenge on the built server, the only place the prod CSP applies: draw, grade with the stub grader, reopen the board.
+const USER = { name: "Bo", email: "bo@e2e.test", password: "correct-horse-4" };
+
+test("draw on a board challenge, grade it and reopen the board in Answers", async ({ page, request }) => {
+  const csp: string[] = [], offsite: string[] = [];
+  page.on("console", (m) => { if (/Content Security Policy/.test(m.text())) csp.push(m.text()); });
+  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1")) offsite.push(r.url()); });
+
+  await page.goto("/#/signup");
+  await page.getByLabel("Name").fill(USER.name);
+  await page.getByLabel("Email").fill(USER.email);
+  await page.getByLabel("Password", { exact: true }).fill(USER.password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/#\/verify/);
+  const mail = await (await request.get(`/__e2e/mail?to=${encodeURIComponent(USER.email)}`)).json();
+  await page.goto(/https?:\/\/\S+/.exec(mail.text)![0]);
+  await page.getByLabel("Topic").fill("Lists in TypeScript");
+  await page.getByRole("button", { name: /Build course/ }).click();
+  await expect(page.getByRole("heading", { name: "Course ready" })).toBeVisible({ timeout: 30_000 });
+  const start = page.getByRole("link", { name: "Start" });
+  const course = await start.getAttribute("href");
+
+  await page.goto("/#/plans"); // credits for the grade
+  await page.getByRole("button", { name: "Subscribe" }).click();
+  await page.getByRole("button", { name: "Pay" }).click();
+  await expect(page.getByRole("heading", { name: "Subscribed" })).toBeVisible({ timeout: 20_000 });
+
+  await page.goto(`/${course}`);
+  await page.getByText("Unlock all").click();
+  await page.getByRole("link", { name: /Boss/ }).click();
+  await page.getByRole("button", { name: /^Challenge\b/ }).click();
+  await page.getByRole("button", { name: "Challenge 3" }).click();
+
+  const canvas = page.locator(".excalidraw canvas.interactive");
+  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.click(box.x + 40, box.y + box.height - 60); // focus the board for its shortcuts
+  await page.keyboard.press("r");
+  await page.mouse.move(box.x + 300, box.y + 120); // right of the style panel a picked tool opens
+  await page.mouse.down();
+  await page.mouse.move(box.x + 460, box.y + 220, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.press("t");
+  await page.mouse.click(box.x + 540, box.y + 160);
+  await page.keyboard.type("API");
+  await page.keyboard.press("Escape");
+
+  // The board in progress survives a reload and is what gets graded.
+  const drafts = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("ql.board.")));
+  await expect.poll(drafts).toHaveLength(1);
+  await page.reload();
+  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: /Grade 2/ }).click();
+  await expect(page.getByText("Board: API")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("img", { name: /out of 10/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Stronger answer/ })).toHaveCount(0);
+  await expect.poll(drafts).toEqual([]); // saved with the answer: the next attempt starts blank
+
+  await page.goto(`/${course}/answers`);
+  await page.getByText("Design a shared to-do list service.").click();
+  await page.locator(".ans-try summary").first().click();
+  await page.getByRole("button", { name: "Show board" }).click();
+  await expect(page.locator(".ans-try .excalidraw canvas").first()).toBeVisible({ timeout: 20_000 });
+
+  expect(csp).toEqual([]);
+  expect(offsite).toEqual([]);
+});

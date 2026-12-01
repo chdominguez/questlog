@@ -11,6 +11,13 @@ test("uses the boss level's written challenges", () => {
   expect(pickMockQuestions(levels).map((x) => [x.levelId, x.challenge.id])).toEqual([["boss", "b1"], ["boss", "b3"]]);
 });
 
+test("a boss level with board challenges serves one of them at random", () => {
+  const b = (id: string): Challenge => ({ ...w(id), board: true } as Challenge);
+  const levels = [lvl("a", [b("a1")]), lvl("boss", [w("w1"), b("d1"), q("x"), b("d2")], true)];
+  expect(pickMockQuestions(levels, 8, () => 0).map((x) => [x.levelId, x.challenge.id])).toEqual([["boss", "d1"]]);
+  expect(pickMockQuestions(levels, 8, () => 0.99).map((x) => x.challenge.id)).toEqual(["d2"]);
+});
+
 test("falls back to n random written challenges from all levels", () => {
   const levels = [lvl("a", Array.from({ length: 6 }, (_, i) => w(`a${i}`))), lvl("b", [w("b0"), q("bq"), w("b1"), w("b2"), w("b3"), w("b4")]), lvl("boss", [q("x")], true)];
   const picked = pickMockQuestions(levels, 8);
@@ -31,6 +38,8 @@ test("a stored mock resumes with the same questions until it ends", () => {
   expect(resumable("c", [lvl("a", [w("a1")])], 1000)).toBeNull(); // a question is gone
   storeMock("c", { endAt: 2000, i: 0, ids: ["a2"], scores: [] });
   expect(resumable("c", levels, 1000)).toBeNull(); // not a written challenge
+  storeMock("c", { endAt: 2000, i: 0, ids: ["d"], scores: [null] });
+  expect(resumable("c", [lvl("a", [{ ...w("d"), board: true } as Challenge])], 1000)?.questions[0].challenge).toMatchObject({ id: "d", board: true });
   storeMock("c", null);
   expect(data.size).toBe(0);
   vi.unstubAllGlobals();
