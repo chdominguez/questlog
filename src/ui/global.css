@@ -59,6 +59,14 @@
   --shadow-card: 0 1px 0 rgb(0 0 0 / .04), 0 8px 18px -10px rgb(42 43 48 / .35);
   --shadow-pop: 0 14px 34px -10px rgb(42 43 48 / .35);
   --shadow-press: 0 3px 0 rgb(42 43 48 / .18);
+  /* Background of a frame that scrolls sideways: a shade at each edge with more content past it. The covers move with the
+     content (local) and sit on the shades (scroll) at either end, so a frame whose content fits looks plain. */
+  --scroll-hint:
+    linear-gradient(90deg, var(--surface) var(--s-3), transparent) left / var(--s-6) 100% no-repeat local,
+    linear-gradient(270deg, var(--surface) var(--s-3), transparent) right / var(--s-6) 100% no-repeat local,
+    linear-gradient(90deg, var(--line), transparent) left / var(--s-3) 100% no-repeat scroll padding-box,
+    linear-gradient(270deg, var(--line), transparent) right / var(--s-3) 100% no-repeat scroll padding-box,
+    var(--surface);
   --ease: cubic-bezier(.2, .8, .2, 1);
   --f-display: "Caveat Q", "Segoe Print", "Bradley Hand", cursive;
   --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
@@ -174,7 +182,7 @@ mark, .mark { background: linear-gradient(transparent 12%, var(--mark) 12%, var(
 .md pre code { background: none; padding: 0; }
 .md a code { color: inherit; }
 .md strong { font-weight: 700; }
-.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow-wrap: normal; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--scroll-hint); overflow-wrap: normal; }
 .tbl table { border-collapse: collapse; width: 100%; font-size: var(--t-sm); }
 .tbl th, .tbl td { text-align: left; vertical-align: top; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); }
 .tbl th { font-weight: 700; background: var(--raise); white-space: nowrap; }
