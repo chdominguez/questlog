@@ -8,7 +8,7 @@ import { toMarkdown } from "../shared/export";
 import { BUILD } from "../shared/pricing";
 import { COURSES, courseOf, type Course } from "../src/course/registry";
 import { validZone } from "./reminders";
-import { claudeGrader, claudeImprover, parseGrade, type GradeInput, type Grader } from "./grader";
+import { claudeGrader, claudeImprover, claudeInterviewer, parseGrade, type GradeInput, type Grader, type Interviewer } from "./grader";
 import type { Env } from "./env";
 import { err } from "./errors";
 import { limit } from "./limits";
@@ -38,6 +38,7 @@ export interface Deps {
   session(c: Context<App>): Promise<SessionUser | null>;
   grader(env: Env): Grader | null;
   improver(env: Env): Improver | null;
+  interviewer(env: Env): Interviewer | null;
   anthropic(env: Env): Anthropic | null; // builder, topic pre-check
   stripe(env: Env): Stripe | null;
   fetch: typeof fetch; // ElevenLabs, Resend, FCM
@@ -50,6 +51,7 @@ export const defaultDeps = (over: Partial<Deps> = {}): Deps => ({
   session: async () => null, // server/index.ts sets the Better Auth lookup
   grader: (env) => (env.ANTHROPIC_API_KEY ? claudeGrader(env.ANTHROPIC_API_KEY) : null),
   improver: (env) => (env.ANTHROPIC_API_KEY ? claudeImprover(env.ANTHROPIC_API_KEY) : null),
+  interviewer: (env) => (env.ANTHROPIC_API_KEY ? claudeInterviewer(env.ANTHROPIC_API_KEY) : null),
   anthropic: (env) => (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) : null),
   stripe: (env) => (env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? new Stripe(env.STRIPE_SECRET_KEY) : null),
   fetch: (...a) => fetch(...a),
@@ -59,7 +61,7 @@ export const defaultDeps = (over: Partial<Deps> = {}): Deps => ({
 });
 
 export const MAX_ANSWER = 8000;
-export const MAX_BOARD_ANSWER = 16_000; // notes next to a board: dictating for 45 minutes runs past 8000
+export const MAX_BOARD_ANSWER = 24_000; // notes next to a board, with the clarifications asked: dictating for 45 minutes runs past 8000
 const MAX_SCENE = 1024 * 1024; // a saved board's JSON
 const MAX_TEXT = 20000;
 export const MAX_NOTE = 100_000;
@@ -248,6 +250,7 @@ export function createApi(over: Partial<Deps> = {}): Hono<App> {
     // Rate limits per user (docs/design/questie.md 3.2); the handlers live in the route modules below.
     .post("/grade", limit("grade", 30, 60))
     .post("/answers/:id/improve", limit("improve", 30, 60))
+    .post("/interview", limit("ask", 60, 60))
     .post("/mock", limit("mock", 10, 3600))
     .post("/builder/jobs", limit("builder_jobs", 10, 3600))
     .post("/builder/uploads", limit("builder_uploads", 30, 3600))
