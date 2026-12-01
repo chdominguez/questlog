@@ -67,7 +67,7 @@ describe("switchUser", () => {
     expect(s["ql.user"]).toBe("id1");
   });
   test("id A -> id B wipes the previous account's local data", () => {
-    const s = storage({ ...local, "ql.user": "idA", "ql.courses": "[]", "ql.seenJobs": "[]", "entrevista-quest-v2": "{}", "eq2.kata.solved.k": "1", "ql.notes.c:d": "{}", "ql.provider": "google" });
+    const s = storage({ ...local, "ql.user": "idA", "ql.courses": "[]", "ql.seenJobs": "[]", "entrevista-quest-v2": "{}", "eq2.kata.solved.k": "1", "ql.notes.c:d": "{}", "ql.board.c:d": "{}", "ql.provider": "google" });
     expect(switchUser({ user: "idB", email: "b@x.com", aliases: ["local"] })).toBe(true);
     expect(s).toEqual({ "ql.user": "idB", "ql.provider": "google" });
   });
