@@ -1,5 +1,5 @@
 /* WrittenAnswer */
-.wa { display: grid; gap: var(--s-4); min-width: 0; }
+.wa { display: grid; gap: var(--s-4); min-width: 0; grid-template-columns: minmax(0, 1fr); /* wide model-answer tables scroll in .tbl instead of widening the page */ }
 .wa-prompt { display: flex; gap: var(--s-3); align-items: flex-start; justify-content: space-between; }
 .wa-prompt > .md { min-width: 0; overflow-wrap: anywhere; }
 .wa-timer { font: 600 var(--t-base) var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); background: var(--raise); border-radius: var(--r-sm); padding: 2px var(--s-2); flex: none; }
