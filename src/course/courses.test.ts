@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { CHALLENGES, COURSE_ERRORS, COURSES, courseById, coursesLoaded, markCoursesLoaded, registerCourses, subscribeCourses, unregisterCourse, visibleTo } from "./registry";
 import { validateCourse } from "./validate";
 import { artProblem, CourseSchema } from "./schema";
+import { GRADER_MAX_CHARS, graderChars } from "../../server/courses";
 
 const mods = import.meta.glob<{ default: unknown }>(["/courses/*/course.ts", "/courses/*/course.json", "@private/*/course.ts", "@private/*/course.json"], { eager: true });
 
@@ -12,6 +13,12 @@ test("every course file loads", () => {
 
 test.each(Object.entries(mods))("%s is valid and its katas work", (_file, m) => {
   expect(validateCourse(m.default)).toEqual([]);
+});
+
+test("every written challenge fits what the grader takes", () => {
+  for (const c of COURSES) for (const ch of c.levels.flatMap((l) => l.challenges)) {
+    if (ch.type === "written") expect(graderChars(ch, c.grader?.persona), ch.id).toBeLessThanOrEqual(GRADER_MAX_CHARS);
+  }
 });
 
 const course = (over: Record<string, unknown> = {}) => ({
