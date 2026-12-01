@@ -10,7 +10,8 @@ const privateCourses = resolve(process.env.QUESTIE_COURSES ?? process.env.QUESTL
 const excalidrawFonts: Plugin = {
   name: "excalidraw-fonts",
   apply: (_, env) => env.command === "build" && !env.isSsrBuild,
-  writeBundle: (o) => cpSync("node_modules/@excalidraw/excalidraw/dist/prod/fonts", resolve(o.dir!, "excalidraw/fonts"), { recursive: true }),
+  // shortcut: no Xiaolai (13 MB CJK font, it would ship in the mobile app); CJK text on a board falls back to a system font. Copy it when a CJK course exists.
+  writeBundle: (o) => cpSync("node_modules/@excalidraw/excalidraw/dist/prod/fonts", resolve(o.dir!, "excalidraw/fonts"), { recursive: true, filter: (p) => !p.includes("Xiaolai") }),
 };
 
 export default defineConfig({

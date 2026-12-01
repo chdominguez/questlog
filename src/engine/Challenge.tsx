@@ -26,7 +26,8 @@ type Answer = (correct: boolean) => void;
 export const KICKER: Record<Challenge["type"], string> = {
   quiz: "Quiz", multi: "Select all", order: "Put in order", bug: "Find the bug", cloze: "Fill the blanks", written: "Written answer", kata: "Kata", match: "Match", sort: "Sort", flashcard: "Flashcard",
 };
-export const kicker = (c: Challenge) => (c.type === "multi" && c.style === "truefalse" ? "True or false" : KICKER[c.type]);
+export const kicker = (c: Challenge) =>
+  c.type === "multi" && c.style === "truefalse" ? "True or false" : c.type === "written" && c.board ? "Whiteboard" : KICKER[c.type];
 
 /** Records a result in the store, plays feedback sound and returns XP gained. */
 function report(c: Challenge, result: Result, easy?: boolean): number {

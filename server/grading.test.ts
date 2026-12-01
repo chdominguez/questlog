@@ -293,7 +293,8 @@ test("parseGrade keeps a bounded rubric", () => {
   const row = { area: "api", score: 7, note: "No pagination." };
   expect(parseGrade({ ...grade, rubric: [row] })).toEqual({ ...grade, rubric: [row] });
   expect(parseGrade({ ...grade, rubric: [{ ...row, score: -3.2 }] })?.rubric).toEqual([{ ...row, score: 0 }]);
-  for (const bad of [[{ ...row, area: "ux" }], [{ ...row, score: "7" }], [{ ...row, note: "x".repeat(601) }], Array(6).fill(row), "api"]) {
+  expect(parseGrade({ ...grade, rubric: [{ ...row, note: "x".repeat(900) }] })?.rubric).toEqual([{ ...row, note: "x".repeat(600) }]);
+  for (const bad of [[{ ...row, area: "ux" }], [{ ...row, score: "7" }], [{ ...row, note: 7 }], Array(6).fill(row), "api"]) {
     expect(parseGrade({ ...grade, rubric: bad })).toBeNull();
   }
 });

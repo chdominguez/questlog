@@ -166,8 +166,9 @@ const score10 = (n: number) => Math.min(10, Math.max(0, Math.round(n)));
 
 const rubric = (v: unknown): Grade["rubric"] | null =>
   Array.isArray(v) && v.length <= AREAS.length
-    && v.every((x) => x && typeof x === "object" && AREAS.includes(x.area) && Number.isFinite(x.score) && typeof x.note === "string" && x.note.length <= 600)
-    ? v.map((x) => ({ area: x.area, score: score10(x.score), note: x.note }))
+    && v.every((x) => x && typeof x === "object" && AREAS.includes(x.area) && Number.isFinite(x.score) && typeof x.note === "string")
+    // A long note is cut, not rejected: a failed first grade would refund and close a 45-minute mock.
+    ? v.map((x) => ({ area: x.area, score: score10(x.score), note: x.note.slice(0, 600) }))
     : null;
 
 const corrections = (v: unknown): Correction[] | null =>
