@@ -1,5 +1,6 @@
 import type { Grade, GradeRequest, Improvement, Me, MockStart, Note, NoteInput, Profile, PushSubscriptionInput, Reminder, SavedAnswer } from "../../shared/api-types";
 import { ApiError, apiFetch, call } from "../api";
+import type { Elements } from "./boardScene";
 
 export { ApiError };
 
@@ -17,7 +18,8 @@ export const gradeAnswer = (req: GradeRequest, key: string, signal?: AbortSignal
 export const improveAnswer = (answerId: string, key: string) =>
   call<Improvement>(`/answers/${encodeURIComponent(answerId)}/improve`, { ...spend({}, key), signal: AbortSignal.timeout(GRADE_TIMEOUT_MS) });
 export const startMock = (courseId: string, key: string) => call<MockStart>("/mock", spend({ courseId }, key));
-export const saveAnswer = (a: Omit<SavedAnswer, "id" | "createdAt">) => call<SavedAnswer>("/answers", post(a));
+export const saveAnswer = (a: Omit<SavedAnswer, "id" | "createdAt"> & { board?: { elements: Elements } }) => call<SavedAnswer>("/answers", post(a));
+export const getBoard = (answerId: string) => call<{ elements: Elements }>(`/answers/${encodeURIComponent(answerId)}/board`);
 export const listAnswers = (challengeId?: string) =>
   call<SavedAnswer[]>(`/answers${challengeId ? `?challengeId=${encodeURIComponent(challengeId)}` : ""}`);
 

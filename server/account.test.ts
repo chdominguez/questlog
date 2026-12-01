@@ -25,10 +25,11 @@ const seed = (u: string, n: string) => [
   ["INSERT INTO flags (id, user_id, course_id, reason, created_at) VALUES (?, ?, 'c', 'wrong', ?)", `f${n}`, u, now],
   ["INSERT INTO device_tokens (token, user_id, platform, created_at) VALUES (?, ?, 'ios', ?)", `t${n}`, u, now],
   ["INSERT INTO legacy_claims (old_id, user_id, claimed_at) VALUES (?, ?, ?)", `old${n}`, u, now],
+  ["INSERT INTO answer_boards (answer_id, user_id, scene, created_at) VALUES (?, ?, '{}', ?)", `a${n}`, u, now],
 ] as const;
 
 const TABLES = ["answers", "notes", "kv", "push_subscriptions", "reminders", "credit_ledger", "credit_balances", "billing_customers", "subscriptions",
-  "course_opens", "jobs", "uploads", "mock_sessions", "narration_unlocks", "flags", "device_tokens", "legacy_claims"];
+  "course_opens", "jobs", "uploads", "mock_sessions", "narration_unlocks", "flags", "device_tokens", "legacy_claims", "answer_boards"];
 
 test("purgeUser empties every per-user table for that user, rows under claimed ids too, and nobody else's", () => {
   const db = memoryDb();

@@ -2,9 +2,15 @@
 
 export interface GradeRequest {
   challengeId: string; // qualified "<course>:<id>"; the worker looks up prompt, model answer and key points
-  answer: string; // user's written answer
+  answer: string; // user's written answer; the notes next to the board on board challenges (may be empty then)
   mockId?: string; // grade inside a paid mock session (free while it lasts)
+  board?: BoardShot; // board challenges only
 }
+
+/** The whiteboard as the grader sees it: a PNG or WebP (base64, at most 1.5 MB decoded) and the text on it (300 x 300 chars each). */
+export interface BoardShot { image: string; mime: "image/png" | "image/webp"; labels: string[]; edges: string[] }
+
+export type RubricArea = "requirements" | "data" | "api" | "architecture" | "tradeoffs";
 
 export interface Grade {
   score: number; // 0-10
@@ -13,6 +19,7 @@ export interface Grade {
   mistakes: string[]; // wrong or risky statements
   improved?: string; // stronger answer in the user's voice, in the course language (old grades; new ones via /answers/:id/improve)
   corrections?: Correction[];
+  rubric?: { area: RubricArea; score: number; note: string }[]; // board challenges: up to 5 areas, score 0-10
 }
 
 export interface SavedAnswer {
@@ -146,8 +153,9 @@ export interface DeviceInput { token: string; platform: "ios" | "android" }
 // Every route below /api/auth, /api/health and /api/webhooks needs a session (cookie or bearer) -> 401 otherwise.
 // Errors: ApiErrorBody. Full route table: docs/design/questie.md section 3.2.
 // POST   /api/grade        body GradeRequest           -> 200 Grade | 4xx/5xx ApiErrorBody
-// POST   /api/answers      body Omit<SavedAnswer,"id"|"createdAt"> -> 201 SavedAnswer
-// GET    /api/answers      ?challengeId=              -> SavedAnswer[] (newest first)
+// POST   /api/answers      body Omit<SavedAnswer,"id"|"createdAt"> & { board?: { elements } } -> 201 SavedAnswer
+// GET    /api/answers      ?challengeId=              -> SavedAnswer[] (newest first, without boards)
+// GET    /api/answers/:id/board                       -> { elements } (Excalidraw scene of a board answer) | 404
 // GET    /api/export                                  -> text/markdown, all answers grouped by challenge
 // GET    /api/progress                                -> SyncedProgress | 404
 // PUT    /api/progress     body SyncedProgress        -> { stored: boolean } (stored only when newer)
