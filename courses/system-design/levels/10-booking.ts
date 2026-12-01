@@ -60,7 +60,8 @@ const BOOK_TX = `BEGIN;
 INSERT INTO appointments (id, clinic_id, practitioner_id, patient_id,
                           starts_at, ends_at, status, idempotency_key)
 VALUES ($1, $2, $3, $4, $5, $6, 'booked', $7);
-INSERT INTO reminders (appointment_id, due_at) VALUES ($1, $5::timestamptz - interval '24 hours');
+INSERT INTO reminders (appointment_id, due_at)
+SELECT id, starts_at - interval '24 hours' FROM appointments WHERE id = $1;
 COMMIT;
 -- On 23505 (same key) or 23P01 (slot taken): ROLLBACK, then look up (patient_id, $7).
 --   found:     a retry. Return that appointment with the original 201.
@@ -128,7 +129,7 @@ const level: Level = {
 
 | Requirement | Endpoint | Success | Errors |
 |---|---|---|---|
-| Set availability | \`PUT /v1/practitioners/{id}/availability\` \`{rules}\` | \`200\` | \`400\` overlapping rules, \`403\` |
+| Set availability | \`PUT /v1/practitioners/{id}/availability\` \`{rules}\` | \`200\` | \`422\` overlapping rules, \`403\` |
 | See slots | \`GET /v1/practitioners/{id}/slots?from=&to=\` | \`200\` \`{slots: [{starts_at, ends_at}]}\` | \`400\` range over 14 days |
 | Book | \`POST /v1/appointments\` \`{practitioner_id, starts_at}\` + \`Idempotency-Key\` | \`201\` + \`Location\` | \`409\` slot taken, \`422\` not an open slot |
 | Reschedule | \`PATCH /v1/appointments/{id}\` \`{starts_at}\` | \`200\` | \`409\` slot taken, \`404\` |
@@ -449,12 +450,12 @@ At ~12 bookings/s and ~120 searches/s at peak, each extra box needs a reason, an
 - **Indexes:** the constraint's GiST index serves per-stylist range reads; \`(salon_id, starts_at)\` serves the day view.
 
 ### API
-- **Auth:** customers sign in with a one-time SMS code, so \`customer_id\` comes from the token. Staff use SSO; \`salon_id\` and role come from the token.
+- **Auth:** customers sign in with a one-time SMS code, so \`customer_id\` comes from the token. Staff use SSO; \`salon_id\` and role come from the token, and front-desk bookings name the customer in the body.
 - **Scoping:** every query filters on them, and other rows are \`404\`. Errors use problem details.
 
 | Requirement | Endpoint | Success | Errors |
 |---|---|---|---|
-| Working hours | \`PUT /v1/stylists/{id}/working-hours {rules}\` | \`200\` | \`400\` overlapping rules, \`403\` |
+| Working hours | \`PUT /v1/stylists/{id}/working-hours {rules}\` | \`200\` | \`422\` overlapping rules, \`403\` |
 | Time off | \`POST /v1/stylists/{id}/time-off {starts_at, ends_at}\` | \`201\` | \`409\` clashes with bookings, listed in the body |
 | Open times | \`GET /v1/salons/{id}/availability?service_id=&from=&to=&stylist_id=\` | \`200 {slots: [{stylist_id, starts_at}]}\` | \`400\` range over 14 days |
 | Book | \`POST /v1/appointments {stylist_id, service_id, starts_at}\` + \`Idempotency-Key\` | \`201\` + \`Location\` | \`409\` taken, \`422\` service not offered |

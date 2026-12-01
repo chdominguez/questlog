@@ -217,12 +217,12 @@ The trade-off: no jumping to page 37. Feeds, infinite scroll and sync jobs don't
       blocks: [
         {
           kind: "md",
-          text: `After a timeout the client can't know whether the server acted. \`GET\`, \`PUT\` and \`DELETE\` can be resent as they are. A \`POST\` that creates something or moves money needs an \`Idempotency-Key\` header, a convention from payment APIs that an IETF draft now standardizes:
+          text: `After a timeout the client can't know whether the server acted. \`GET\`, \`PUT\` and \`DELETE\` can be resent as they are. A \`POST\` that creates something or moves money needs an \`Idempotency-Key\` header, a convention from payment APIs that an IETF draft is standardizing:
 
 1. The client generates a UUID per operation and sends the same one on every retry of it.
 2. The server stores \`(tenant_id, key)\`, a hash of the request and the response, in the same transaction as the write.
 3. A retry with that key gets the stored response replayed: same status, same body, no second payment.
-4. Same key with a different body: \`422\`. Same key while the first request is still running: \`409\`. Keys expire after about 24 hours.`,
+4. Same key with a different body: \`422\`. Same key while the first request is still running: \`409\`, as the draft suggests, or let the retry wait on the key's unique index and replay the result once the first commits. Keys expire after about 24 hours.`,
         },
         { kind: "mermaid", src: RETRY, caption: "The response is lost, and the retry is still safe" },
         {
@@ -403,8 +403,7 @@ DELETE /v1/invoices/{id}`,
       prompt: "Put the server's handling of `POST /v1/invoices/inv_8f3k/payments` in order.",
       steps: [
         "Authenticate: verify the token and read the user and tenant from it",
-        "Authorize: check the user's role and load the invoice scoped to that tenant",
-        "Validate the body: required fields, types, `amount > 0`",
+        "Authorize and validate: check the user's role, load the invoice scoped to that tenant, and check the body (`amount > 0`)",
         "Check the `Idempotency-Key`: if it's a retry, replay the stored response",
         "Write the payment and the key's result in one transaction",
         "Respond `201 Created` with `Location`",

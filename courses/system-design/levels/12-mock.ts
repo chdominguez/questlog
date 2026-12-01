@@ -5,7 +5,7 @@ import type { Level } from "questie/authoring";
 // then review a graded mock row by row.
 
 const TIMELINE = `flowchart LR
-  R["0–5 Requirements"] --> N["5–10 Numbers"] --> A["10–20 Entities and API"] --> D["20–30 Simplest design"] --> X["30–40 Deep dives"] --> W["40–45 Walk the list"]
+  R["0–5 Requirements and numbers"] --> A["5–13 Entities and API"] --> D["13–28 Simplest design"] --> X["28–38 Deep dives"] --> W["38–43 Walk the list"]
   W -.->|every requirement covered?| R`;
 
 const REVIEW_LOOP = `flowchart LR
@@ -76,14 +76,14 @@ Service token → client_id, never from the body. Errors are problem details (RF
 | \`GET /v1/users/{id}/notifications\` | \`cursor\`, \`limit\` ≤ 100 | \`200\` {items, next_cursor}; keyset on (created_at, id) |
 | \`GET\`, \`PUT /v1/users/{id}/preferences\` | categories × channels, quiet_hours {start, end, tz} | \`200\`; \`PUT\` replaces, so a retry is safe |
 
-- Replaying a key returns the original response; a key still in flight gets \`409\`.
+- Replaying a key returns the original response; a duplicate in flight waits for it.
 - \`suppressed\` (opted out or rate-limited) is a \`202\` with a reason, not an error: the caller can't fix it.
 - Preference endpoints also take the user's own token (ids must match); emails carry a signed one-click unsubscribe link.
 
 ### High-level design
-Components: stateless API, Postgres, queues per channel and priority (\`push.tx\`, \`push.bulk\`, …), channel workers, a scheduler, a receipt handler, Redis for per-user rate-limit counters, two providers each for email and SMS (APNs and FCM for push).
+Components: stateless API, Postgres with a standby, queues per channel and priority (\`push.tx\`, \`push.bulk\`, …), channel workers, a scheduler, a receipt handler, Redis for per-user rate-limit counters, two providers each for email and SMS (APNs and FCM for push).
 
-1. The API inserts the idempotency row and the notification (\`queued\`) in one transaction, then publishes the id to its queue. A sweeper republishes rows stuck in \`queued\` for over 2 min.
+1. The API inserts the idempotency row and the notification (\`queued\`) in one transaction, then publishes the id to its queue. A sweeper republishes rows still \`queued\` after 2 min (1 h for bulk lanes).
 2. A worker loads the notification, contact and preferences (cached 60 s). Opted out → \`suppressed\`. Quiet hours and not urgent → \`scheduled\` for the end of quiet hours. Over the per-user limit → \`suppressed\` or deferred.
 3. It renders the template, calls the provider with a 5 s timeout and records \`sent\` with the provider's message id. Status writes are batched every ~100 ms.
 4. Timeout, \`5xx\` or \`429\` → re-enqueue with exponential backoff and jitter, up to 6 attempts or the message's TTL (10 min for an OTP). Permanent errors (bad number, unregistered token) → \`failed\`, and the address or token is marked invalid.
@@ -250,7 +250,7 @@ Users, workspaces and the shard map live in a small directory database.
 - **Idempotency**: UNIQUE (channel_id, client_msg_id).
 - **Unread** = last_seq − last_read_seq; unread mentions = mention rows past last_read_seq. No per-recipient counters.
 
-- **Partitioning is justified here.** About 3 row writes per message (seq bump, insert, sender's marker) plus read markers is ~6k writes/s on average and ~20k/s at peak, and storage grows 11 TB in the first year. Both are past one primary. Shard by hash(channel_id) into 256 logical shards on 8 Postgres primaries, each with a synchronous standby: ~2.5k writes/s and ~1.4 TB/yr per primary. A channel's rows sit on one shard, so send, history and membership checks are single-shard. The sidebar (my channels with unread counts) queries the 8 shards in parallel once at app start; WebSocket events keep it current. Time partitions inside a shard wait until retention or tiering needs them. Below ~1k messages/s and ~2 TB, one Postgres would do.
+- **Partitioning is justified here.** About 3 row writes per message (seq bump, insert, sender's marker) plus read markers is ~6k writes/s on average and ~20k/s at peak, and storage grows 11 TB in the first year. Both are past one primary. Shard by hash(channel_id) into 256 logical shards on 8 Postgres primaries, each with a synchronous standby: ~2.5k writes/s and ~1.4 TB/yr per primary. A channel's rows sit on one shard, so send, history and membership checks are single-shard. The sidebar (my channels with unread counts) queries the 8 shards in parallel once at app start; WebSocket events keep it current. Time partitions inside a shard wait until retention or tiering needs them. Below ~1k messages/s at peak and ~2 TB, one Postgres would do.
 
 ### API
 Bearer token → user_id. A private channel you aren't in returns \`404\`. Errors are problem details (RFC 9457).
@@ -346,7 +346,7 @@ Bearer token → user_id. Errors are problem details (RFC 9457).
 
 | Endpoint | Request | Response and errors |
 |---|---|---|
-| \`POST /v1/media\` | content_type, bytes | \`201\` {media_id, upload_url} (presigned PUT, 10 min); \`422\` declared size over 10 MB |
+| \`POST /v1/media\` | content_type, size_bytes | \`201\` {media_id, upload_url} (presigned PUT, 10 min); \`422\` declared size over 10 MB |
 | \`POST /v1/posts\` | Idempotency-Key; text ≤ 2,000 chars, media_id? | \`201\` {id, created_at} + \`Location\`; \`422\` invalid or media not uploaded; \`429\` posting limit |
 | \`DELETE /v1/posts/{id}\` | none | \`204\`; \`403\` not the author |
 | \`GET /v1/feed\` | \`cursor\`, \`limit\` ≤ 50 | \`200\` {items: [{post, author}], next_cursor} |
@@ -447,7 +447,7 @@ Both Redis keys share the hash tag \`{key_id}\`, so they sit in one cluster slot
 Components: 40 gateways with a limiter middleware and an in-memory config cache, a Redis cluster (10 primaries with replicas), Postgres for config and daily usage, an admin API, a usage job.
 
 1. The gateway hashes the API key and finds it in its cache (miss → Postgres, cached 60 s).
-2. It reads the key's limits from memory. Every 10 s it fetches \`key_limit\` rows changed since its last refresh.
+2. It reads the key's limits from memory. Every 10 s it fetches \`key_limit\` rows changed since its last refresh; \`DELETE\` leaves a tombstone row, so removals show up too.
 3. It runs one Lua script by EVALSHA: read tokens and ts, refill (now − ts) × rate up to burst using Redis \`TIME\`, take a token if one is left, \`INCR\` the daily counter and deny if it passed the quota. It returns allowed, remaining and reset.
 4. Allowed → forward with headers. Denied → \`429\` at the edge.
 5. Every 5 min the usage job upserts the day's counters into \`usage_daily\` in batches; today's live figure comes from Redis.
@@ -572,6 +572,7 @@ All figures are ballparks.
 | Jobs | ~1M: ~80% cron, ~20% one-off |
 | Runs | ~15M/day ≈ 170/s average; ~800/s in the first minute of each hour, when cron schedules line up |
 | Callbacks | ~2 s average; timeout default 30 s, max 15 min → ~340 calls in flight on average, ~1.6k at the top of the hour |
+| Reads | Job and run-history API calls ~20/s; small next to the runs |
 | Size | Job ~1 KB → ~1 GB; run ~300 B → ~4.5 GB/day |
 | Retention | Run history 30 days ≈ 135 GB, daily partitions |
 | Consistency | At-least-once: a run can execute twice, so targets dedupe on run_id; no exactly-once |
@@ -624,7 +625,7 @@ Service token → client_id; another client's job returns \`404\`. Errors are pr
 Callback: \`POST {target}\` with \`Run-Id\`, \`Job-Id\`, \`Attempt\`, \`Scheduled-For\` and an HMAC signature header. \`2xx\` is success; \`408\`, \`429\`, \`5xx\` or a timeout is retried (honoring \`Retry-After\`); any other \`4xx\` is a permanent failure.
 
 ### High-level design
-Components: stateless API, Postgres, 2+ dispatchers, N async-HTTP workers, an egress proxy that only reaches approved hosts.
+Components: stateless API, Postgres with a standby, 2+ dispatchers, N async-HTTP workers, an egress proxy that only reaches approved hosts.
 
 Dispatch, in a loop on each dispatcher:
 1. \`BEGIN; SELECT … FROM job WHERE status = 'active' AND next_run_at <= now() ORDER BY next_run_at LIMIT 100 FOR UPDATE SKIP LOCKED\`.
@@ -664,6 +665,7 @@ All figures are ballparks.
 | Events | ~50M/day ≈ 600/s average, ~2k/s peak, from the main app |
 | Deliveries | ~1.2 matching endpoints per event → ~60M/day ≈ 700/s average, ~2.4k/s peak; ~5% need a retry |
 | Endpoints | p50 ~300 ms; 10 s timeout; some are down for hours and build a backlog |
+| Reads | Delivery logs and endpoint settings ~20/s; writes dominate |
 | Size | Event ~1 KB, delivery ~200 B, attempt ~300 B → ~80 GB/day |
 | Retention | 30 days in daily partitions ≈ 2.4 TB |
 | Consistency | An event is sent if and only if its business transaction commits; at-least-once delivery; no ordering guarantee |
@@ -758,12 +760,13 @@ const level: Level = {
 
 | Minutes | Do | On the board |
 |---|---|---|
-| 0–5 | Ask, then write 3–5 core requirements and what's out of scope | A numbered list |
-| 5–10 | Numbers: users, peak reads and writes, data per year | Four or five figures |
-| 10–20 | Entities, then one endpoint per core requirement | Tables with keys; method, path, status codes |
-| 20–30 | The simplest design that meets the numbers | One database and the boxes the requirements need |
-| 30–40 | Deep dives, chosen by risk | The invariant, the bottleneck, the failure |
-| 40–45 | Wrap-up: walk the requirements list | A tick next to each requirement |
+| 0–5 | Ask, then write 3–5 core requirements, what's out of scope, and the numbers: users, peak reads and writes, data per year | A numbered list and four or five figures |
+| 5–13 | Entities, then one endpoint per core requirement | Tables with keys; method, path, status codes |
+| 13–28 | The simplest design that meets the numbers | One database and the boxes the requirements need |
+| 28–38 | Deep dives, chosen by risk | The invariant, the bottleneck, the failure |
+| 38–43 | Wrap-up: walk the requirements list | A tick next to each requirement |
+
+That's about 43 minutes; the rest goes to introductions and your questions.
 
 Phrases that work:
 - "I'll assume 10M users and a 3× peak; tell me if that's wrong."

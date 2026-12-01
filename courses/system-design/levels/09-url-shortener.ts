@@ -131,7 +131,7 @@ All ballparks. Say them out loud and let the interviewer correct them.`,
 
 | Requirement | Endpoint | Success | Errors |
 |---|---|---|---|
-| Shorten | \`POST /v1/links\` \`{url, alias?, expires_at?}\` | \`201\` \`{code, short_url}\` | \`400\` bad URL, \`409\` alias taken |
+| Shorten | \`POST /v1/links\` \`{url, alias?, expires_at?}\` | \`201\` \`{code, short_url}\` | \`422\` bad URL, \`409\` alias taken |
 | Redirect | \`GET /{code}\` | \`302\`, \`Location: <long_url>\` | \`404\` unknown, \`410\` expired |
 | Click counts | \`GET /v1/links/{code}\` | \`200\` \`{long_url, clicks, expires_at}\` | \`404\` |
 | Remove | \`DELETE /v1/links/{code}\` | \`204\` | \`404\` |
@@ -161,7 +161,7 @@ Reserve aliases that clash with routes, like \`v1\`.`,
 | Box | Earned by |
 |---|---|
 | Postgres primary + standby | 250 GB and 3 writes/s fit one node; the standby covers 99.9% |
-| Redis | Spikes: a link pushed to millions of phones can bring ~10k clicks/s to **one** code for minutes. Cached codes also keep redirecting through a ~30 s failover |
+| Redis | Spikes: a link pushed to millions of phones can bring ~10k clicks/s to **one** code for minutes. Cached codes also keep redirecting through a failover of a minute or two |
 | Queue + worker | No write on the redirect path; 1k clicks/s become a few batched writes |
 
 Redis is not there for average load: 1k primary-key reads/s is well within one Postgres.`,
@@ -368,7 +368,7 @@ Redis is not there for average load: 1k primary-key reads/s is well within one P
 - **Scope confirmed:** campaigns with short links (optional custom alias), fast redirects, recording every click, per-campaign click stats, and changing a link's destination after launch (fixing a landing page after the email went out).
 - **Links:** ~300 campaigns/year × ~100 links (one per channel or ad) ≈ 30k links/year. Tiny.
 - **Clicks (reads):** ~30M/month ≈ 12/s average. Bursty: an email blast or ad launch peaks at ~1,000 redirects/s for minutes; a viral post can bring ~5k/s to one code.
-- **Writes:** link creation well under 1/s. But every redirect also produces a click event, so event writes equal redirects: up to ~1k/s. Not the usual 100:1 read:write.
+- **Writes:** link creation well under 1/s. But every redirect also produces a click event, so event writes equal redirects: ~1k/s in a blast, up to ~5k/s in a viral spike. Not the usual 100:1 read:write.
 - **Dashboards:** ~50 users, a few queries/s at most. Stats may lag clicks by up to 1 minute.
 - **Data:** ~200 B per click event → ~6 GB/month; raw events kept 13 months (year-over-year) ≈ 80 GB plus indexes; daily rollups kept 5 years, a few GB. Links: megabytes.
 - **Consistency:** codes strictly unique; a destination edit visible within seconds; stats eventually consistent but never double-counted.
@@ -386,7 +386,7 @@ Redis is not there for average load: 1k primary-key reads/s is well within one P
 ### Non-functional requirements
 - Redirect p99 < 50 ms server-side; 99.9%+ (printed and emailed links can't break).
 - Stats within 1 minute of the click; dashboard queries p95 < 1 s.
-- 1k redirects/s peak, ~5k/s on a single code.
+- ~1k redirects/s in a campaign burst, up to ~5k/s when one code goes viral.
 - No double counting on retries; bots flagged by user agent.
 - Raw events 13 months, rollups 5 years.
 
@@ -422,7 +422,7 @@ Redis is not there for average load: 1k primary-key reads/s is well within one P
 4. Edit: \`PATCH\` updates the row and deletes \`link:{code}\` from Redis. With \`302\`, no browser keeps the old destination. A paused link redirects to a fallback page rather than answering \`410\`, which can be cached as permanent and would outlive the pause.
 
 ### Deep dives
-1. **Counting once despite redelivery.** The queue is at-least-once. Per batch, in one transaction: \`INSERT INTO click_events ... ON CONFLICT DO NOTHING RETURNING\` the new rows, then upsert their sums into \`daily_link_stats\`. A redelivered batch inserts nothing, so it adds nothing. 1k events/s is 2 transactions/s of 500 rows.
+1. **Counting once despite redelivery.** The queue is at-least-once. Per batch, in one transaction: \`INSERT INTO click_events ... ON CONFLICT DO NOTHING RETURNING\` the new rows, then upsert their sums into \`daily_link_stats\`. A redelivered batch inserts nothing, so it adds nothing. 1k events/s is 2 transactions/s of 500 rows; a 5k/s spike is 10.
 2. **Nothing written on the redirect.** A synchronous insert per click adds a commit to every redirect and ties redirects to database health. With the queue, redirects keep working while the worker or Postgres stalls; the queue holds hours of backlog (1 h at 1k/s ≈ 3.6M events).
 3. **Fast stats.** A big campaign has ~5M clicks; aggregating raw rows per view takes seconds. The rollup reads thousands of rows for a 90-day view: well under 1 s. Raw events allow new breakdowns later; monthly partitions make retention a \`DROP TABLE\`.
 
@@ -442,7 +442,7 @@ Redis is not there for average load: 1k primary-key reads/s is well within one P
         "No double counting: click_id dedupe and rollup increments in the same transaction",
         "Stats read a daily rollup indexed by campaign and day; raw events partitioned by month, kept 13 months",
         "Endpoints: create link with Idempotency-Key, GET /{code}, PATCH link, campaign stats by date range, cursor-paginated link list",
-        "Keeps one Postgres (~100 GB) at ~1k clicks/s peak; no analytics store or sharding yet",
+        "Keeps one Postgres (~100 GB) at ~1k–5k clicks/s peak; no analytics store or sharding yet",
       ],
       explain: "The variant changes the write side: every redirect becomes an event, so the design is about recording clicks once and serving stats from a rollup, still in one Postgres.",
     },

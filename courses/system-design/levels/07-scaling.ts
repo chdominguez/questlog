@@ -220,7 +220,7 @@ As ballparks, one Postgres primary on good hardware serves thousands to low tens
           kind: "md",
           text: `**Sharding** spreads rows across several database servers by a shard key. Pick the key most queries filter on: \`tenant_id\` in B2B SaaS keeps each tenant's joins and transactions on one shard, and \`user_id\` does the same in consumer apps.
 
-- Hash or range: hash spreads keys evenly but sends range scans to every shard. Range keeps neighbors together but sends every new row to the newest range.
+- Hash or range: hash spreads keys evenly but sends range scans to every shard. Range keeps neighbors together, but a time or sequential key sends every new row to the newest range.
 - Hot keys: one huge tenant can overload its shard; give it a shard of its own.
 - Cross-shard work: queries without the shard key fan out to every shard, joins move into the app, transactions across shards need two-phase commit or sagas, and global uniqueness is no longer a simple constraint.
 - Resharding a live system (copy, dual-write, verify, cut over) takes months. That's why it comes late.
@@ -323,12 +323,10 @@ Every cache, replica or second store you add moves some reads from strong to eve
       steps: [
         "Fix slow queries and add the missing indexes",
         "Move to a bigger machine",
-        "Cache hot, read-mostly data",
-        "Add read replicas",
+        "Add a cache and read replicas, as the read pattern calls for",
         "Partition or shard the data",
-        "Add specialized stores for search or analytics",
       ],
-      explain: "Each rung is cheaper and less risky than the next, and most systems stop by rung 4. Sharding comes late because it makes queries, transactions and operations harder for good.",
+      explain: "Each rung is cheaper and less risky than the next, and most systems stop before sharding. Sharding comes late because it makes queries, transactions and operations harder for good.",
     },
     {
       id: "07-consistency-sort",

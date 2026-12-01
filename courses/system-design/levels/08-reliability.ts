@@ -16,9 +16,12 @@ const BREAKER = `flowchart LR
   H -->|probe fails| O`;
 
 const OUTBOX = `BEGIN;
-UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending';
+WITH paid AS (  -- already paid: 0 rows, so no event
+  UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending'
+  RETURNING id
+)
 INSERT INTO outbox (event_id, topic, payload)
-VALUES (gen_random_uuid(), 'order.paid', jsonb_build_object('order_id', $1::bigint));
+SELECT gen_random_uuid(), 'order.paid', jsonb_build_object('order_id', id) FROM paid;
 COMMIT;`;
 
 const OUTBOX_FLOW = `flowchart LR
@@ -74,7 +77,7 @@ const level: Level = {
           challenge: {
             id: "08-p-amplify",
             type: "quiz",
-            prompt: "Three services call each other in a chain, and each makes up to 3 attempts per call. The service at the bottom is down. How many calls reach it for one user request?",
+            prompt: "Three services call each other in a chain, and the last one calls a database. Each service makes up to 3 attempts per call. The database is down. How many calls reach it for one user request?",
             options: ["27", "9", "3", "6"],
             answer: 0,
             explain: "Each layer multiplies the attempts below it: 3 × 3 × 3. Retry at one layer and cap retries with a budget, or retries turn an outage into an overload.",
@@ -88,7 +91,7 @@ const level: Level = {
     },
     {
       title: "Exactly-once is a promise you can't make",
-      tip: "Exactly-once delivery doesn't exist. Exactly-once effects do, when the receiver dedupes.",
+      tip: "Exactly-once delivery doesn't exist. Exactly-once effects do, when the receiver dedupes in the same transaction as the effect.",
       blocks: [
         {
           kind: "md",
