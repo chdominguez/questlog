@@ -92,7 +92,7 @@ export function gradingRoutes(deps: Deps): Hono<App> {
       if (board && input.board === undefined) return err(c, 400, "invalid_request", {}, "Not a board challenge");
       // Board challenges take longer notes, and none at all when something is drawn.
       const [min, max] = [board ? 0 : 1, input.board === undefined ? MAX_ANSWER : MAX_BOARD_ANSWER];
-      if (!str(b.answer, max, min)) return err(c, 400, "invalid_request", {}, `Answer must be ${min} to ${max} characters`);
+      if (!str(b.answer, max, min)) return err(c, 400, "invalid_request", {}, min ? `Answer must be 1 to ${max} characters` : `Notes must be at most ${max} characters`);
       const run = async () => c.json(await grade(input));
       if (b.mockId === undefined) return charge(c, "grade", b.challengeId, run);
 

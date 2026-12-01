@@ -25,6 +25,26 @@ test("describeScene reads labels through their containers and arrows through the
   });
 });
 
+test("describeScene reads a board drawn in Excalidraw 0.18 (saved scene, fields trimmed)", () => {
+  const scene = [
+    { id: "e1", type: "rectangle", boundElements: [{ type: "text", id: "e2" }, { type: "arrow", id: "e3" }] },
+    { id: "e2", type: "text", containerId: "e1", originalText: "Client" },
+    { id: "e4", type: "rectangle", boundElements: [{ type: "text", id: "e5" }, { type: "arrow", id: "e3" }, { type: "arrow", id: "e6" }] },
+    { id: "e5", type: "text", containerId: "e4", originalText: "API" },
+    { id: "e7", type: "rectangle", boundElements: [{ type: "text", id: "e8" }, { type: "arrow", id: "e6" }] },
+    { id: "e8", type: "text", containerId: "e7", originalText: "Postgres" },
+    { id: "e3", type: "arrow", startArrowhead: null, endArrowhead: "arrow", startBinding: { elementId: "e1" }, endBinding: { elementId: "e4" }, boundElements: [{ type: "text", id: "e9" }] },
+    { id: "e9", type: "text", containerId: "e3", originalText: "HTTPS" },
+    { id: "e6", type: "arrow", startArrowhead: null, endArrowhead: "arrow", startBinding: { elementId: "e4" }, endBinding: { elementId: "e7" }, boundElements: [{ type: "text", id: "e10" }] },
+    { id: "e10", type: "text", containerId: "e6", originalText: "SQL" },
+    { id: "e11", type: "text", containerId: null, originalText: "Out of scope: search, sharing" },
+  ].map(el);
+  expect(describeScene(scene)).toEqual({
+    labels: ["Client", "API", "Postgres", "HTTPS", "SQL", "Out of scope: search, sharing"],
+    edges: ["Client → API (HTTPS)", "API → Postgres (SQL)"],
+  });
+});
+
 test("describeScene stays within the server's 300 items of 300 characters", () => {
   const scene = Array.from({ length: 400 }, (_, i) => el({ id: `t${i}`, type: "text", containerId: null, originalText: `${i} ${"x".repeat(400)}` }));
   const { labels } = describeScene(scene);
