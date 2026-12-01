@@ -80,6 +80,17 @@
     "vite": "^8.3.7",
     "vitest": "^5.1.0"
   },
+  "overrides": {
+    "@excalidraw/excalidraw": {
+      "@radix-ui/react-tabs": "1.1.3",
+      "nanoid": "^3.3.18",
+      "@excalidraw/mermaid-to-excalidraw": {
+        "nanoid": "^5.1.16"
+      }
+    },
+    "katex": "^0.18.2",
+    "lodash-es": "^4.18.1"
+  },
   "private": true,
   "description": "A personal, gamified learning platform: courses as quests, spaced repetition, AI-graded answers.",
   "license": "AGPL-3.0-only"

@@ -1,5 +1,5 @@
 .flow { margin: 0; display: grid; gap: var(--s-3); min-width: 0; }
-.flow-scroll { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: var(--s-3) 0 var(--s-2); overflow-x: auto; max-width: 100%; }
+.flow-scroll { background: var(--scroll-hint); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: var(--s-3) 0 var(--s-2); overflow-x: auto; max-width: 100%; }
 .flow-lanes {
   position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(104px, 1fr));
   min-width: calc(var(--n) * 104px);
