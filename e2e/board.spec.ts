@@ -48,16 +48,23 @@ test("draw on a board challenge, grade it and reopen the board in Answers", asyn
   await page.keyboard.type("API");
   await page.keyboard.press("Escape");
 
-  // The board in progress survives a reload and is what gets graded.
-  const drafts = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("ql.board.")));
-  await expect.poll(drafts).toHaveLength(1);
-  await page.reload();
-  await expect(canvas).toBeVisible({ timeout: 20_000 });
-
-  // A clarifying question: its answer shows, and both go to the grader with the notes.
+  // Notes, and a clarifying question whose answer shows.
+  const notes = page.getByRole("textbox", { name: "Your answer" });
+  await notes.fill("Functional: share a list with a team");
   await page.getByRole("textbox", { name: "Question" }).fill("How many users?");
   await page.getByRole("button", { name: /Ask 1/ }).click();
-  await expect(page.getByText("Assume 2,000 teams and 50 writes a second at peak.")).toBeVisible();
+  const reply = page.getByText("Assume 2,000 teams and 50 writes a second at peak.");
+  await expect(reply).toBeVisible();
+
+  // The answer in progress survives a reload, paid answer included, and is what gets graded.
+  const drafts = () => page.evaluate(() => Object.keys(localStorage).filter((k) => /^ql\.(board|notes)\./.test(k)));
+  const notesDraft = () => page.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith("ql.notes."))?.[1] ?? "");
+  await expect.poll(drafts).toHaveLength(2);
+  await expect.poll(notesDraft).toContain("Assume 2,000 teams");
+  await page.reload();
+  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await expect(notes).toHaveValue("Functional: share a list with a team");
+  await expect(reply).toBeVisible();
   const graded = page.waitForRequest((r) => r.url().endsWith("/api/grade"));
   const saved = page.waitForRequest((r) => r.url().endsWith("/api/answers") && r.method() === "POST");
   await page.getByRole("button", { name: /Grade 2/ }).click();
@@ -68,6 +75,10 @@ test("draw on a board challenge, grade it and reopen the board in Answers", asyn
   await expect(page.getByRole("img", { name: /out of 10/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Stronger answer/ })).toHaveCount(0);
   await expect.poll(drafts).toEqual([]); // saved with the answer: the next attempt starts blank
+  await page.reload();
+  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await expect(notes).toHaveValue("Functional:\nNon-functional:\nScale:\nOut of scope:\nAPI:\n");
+  await expect(page.locator(".wa-qa")).toHaveCount(0); // the reply's text now shows only under Previous attempts
 
   await page.goto(`/${course}/answers`);
   await page.getByText("Design a shared to-do list service.").click();
