@@ -91,7 +91,7 @@ Content-Type: application/json
 Content-Type: application/json
 
 { "version_id": 1204, "status": "pending" }`,
-    note: "In one transaction the API finished the multipart upload, checked the stored size, set `uploaded_at` and queued a scan job. Accepted for processing, not done.",
+    note: "The API finished the multipart upload and checked the stored size, then in one transaction set `uploaded_at` and queued a scan job. Accepted for processing, not done.",
   },
   {
     from: "Worker", to: "Object storage", label: "read and scan", lang: "text",
@@ -123,7 +123,7 @@ const AUDIT = `CREATE TABLE audit_events (
 CREATE TABLE audit_events_2027_03 PARTITION OF audit_events
   FOR VALUES FROM ('2027-03-01') TO ('2027-04-01');
 CREATE INDEX ON audit_events (workspace_id, occurred_at);
-REVOKE UPDATE, DELETE ON audit_events FROM app;`;
+REVOKE UPDATE, DELETE ON audit_events FROM app;  -- partitions have their own grants: give app none`;
 
 const level: Level = {
   id: "11-documents",
@@ -184,14 +184,14 @@ const level: Level = {
 | Requirement | Endpoint | Success | Errors |
 |---|---|---|---|
 | Folders | \`POST /v1/workspaces/{id}/folders\` \`{name, parent_id?}\` | \`201\` | \`409\` name exists |
-| Upload | \`POST /v1/workspaces/{id}/documents\` \`{name, folder_id, size}\` | \`201\` \`{document_id, version_id, upload}\` | \`400\` over 1 GB |
+| Upload | \`POST /v1/workspaces/{id}/documents\` \`{name, folder_id, size}\` | \`201\` \`{document_id, version_id, upload}\` | \`422\` over 1 GB |
 | New version | \`POST /v1/documents/{id}/versions\` \`{size}\` | \`201\` \`{version_id, upload}\` | \`404\` |
-| Finish upload | \`POST /v1/documents/{id}/versions/{vid}/complete\` | \`202\`, still \`pending\` | \`400\` size mismatch |
+| Finish upload | \`POST /v1/documents/{id}/versions/{vid}/complete\` | \`202\`, still \`pending\` | \`422\` size mismatch |
 | Browse | \`GET /v1/workspaces/{id}/documents?folder_id=&cursor=\` | \`200\` \`{items, next_cursor}\` | \`403\` |
 | View, download | \`GET /v1/documents/{id}/download\` (\`?inline=true\` to view) | \`302\` to a 5-minute signed \`GET\` | \`409\` not scanned yet |
 | History | \`GET /v1/documents/{id}/versions\` | \`200\` | \`404\` |
 | Members | \`PUT /v1/workspaces/{id}/members/{user_id}\` \`{role}\`, and \`DELETE\` | \`200\`, \`204\` | \`403\` |
-| Share | \`POST /v1/documents/{id}/share-links\` \`{expires_at}\` | \`201\` \`{id, url}\`, shown once | \`400\` over 30 days |
+| Share | \`POST /v1/documents/{id}/share-links\` \`{expires_at}\` | \`201\` \`{id, url}\`, shown once | \`422\` over 30 days |
 | Revoke | \`DELETE /v1/share-links/{id}\` | \`204\` | \`404\` |
 | Open a link | \`GET /s/{token}\`, public | \`302\` to a signed \`GET\` | \`404\`, \`410\` expired or revoked |
 | Audit | \`GET /v1/workspaces/{id}/audit?cursor=\` | \`200\` \`{items, next_cursor}\` | \`403\` |
@@ -442,7 +442,7 @@ A signed URL is a bearer token. Storage checks its signature and expiry, not you
 - **Scope confirmed:** document requests (a checklist per client and tax year), client uploads against checklist items (by magic link or account, often from a phone), accountant review and download, reminders for missing items, and an audit trail kept 7 years.
 - **DAU:** ~20k in tax season (Feb–Apr), a few thousand otherwise.
 - **Writes:** ~10 files per client per year → 3M uploads/year, 70% within 90 days ≈ 23k/day ≈ 0.3/s, ~1.5/s in the peak hour.
-- **Reads:** each file downloaded ~2× → ~6M/year, under 1/s at peak; status pages ~10/s at peak. Read:write for files ≈ 2:1.
+- **Reads:** each file downloaded ~2× → ~6M/year, ~3/s at peak; status pages ~10/s at peak. Read:write for files ≈ 2:1.
 - **Sizes:** phone photos and PDFs, 1.5 MB average, 200 MB max → ~4.5 TB/year of files, ~32 TB over 7 years. Metadata a few GB/year; audit ~15M events/year.
 - **Consistency:** strong for metadata and permissions; a file reaches the accountant only after its scan.
 - **Regions:** one country, one region; data stays in the country.
@@ -490,8 +490,8 @@ A signed URL is a bearer token. Storage checks its signature and expiry, not you
 | Create request | \`POST /v1/clients/{id}/requests {tax_year, due_on, items}\` + \`Idempotency-Key\` | \`201 {id}\`, emails a link | \`409\` exists for that year |
 | Open requests | \`GET /v1/requests?status=open&cursor=\` | \`200 {items, next_cursor}\` | |
 | Request status | \`GET /v1/requests/{id}\` | \`200\`, items with status | \`404\` |
-| Upload | \`POST /v1/requests/{id}/items/{item_id}/files {name, size}\` | \`201 {file_id, upload}\` | \`400\` over 200 MB, \`403\` |
-| Finish | \`POST /v1/files/{id}/complete\` | \`202\`, scanning | \`400\` size mismatch |
+| Upload | \`POST /v1/requests/{id}/items/{item_id}/files {name, size}\` | \`201 {file_id, upload}\` | \`422\` over 200 MB, \`403\` |
+| Finish | \`POST /v1/files/{id}/complete\` | \`202\`, scanning | \`422\` size mismatch |
 | Download | \`GET /v1/files/{id}/download\` | \`302\` to a 5-minute signed \`GET\` | \`409\` not scanned yet |
 | Review | \`PATCH /v1/requests/{id}/items/{item_id} {status, note}\` | \`200\` | \`409\` nothing uploaded |
 | Magic link | \`POST /v1/sessions/magic-link {token}\` | \`200\`, a scoped session | \`410\` expired or revoked |

@@ -116,7 +116,7 @@ const LIBRARY_MODEL = [
   "| books | id PK, isbn, title, author, search tsvector | isbn UNIQUE, nullable |",
   "| copies | id PK, book_id FK, barcode, status | barcode UNIQUE NOT NULL; status CHECK (in_service, lost, withdrawn) |",
   "| loans | id PK, copy_id FK, member_id FK, loaned_at, due_at, returned_at | timestamptz; CHECK (due_at > loaned_at); returned_at NULL while out |",
-  "| holds | id PK, book_id FK, member_id FK, status, copy_id FK (when ready), created_at, expires_at | status CHECK (waiting, ready, fulfilled, cancelled, expired) |",
+  "| holds | id PK, book_id FK, member_id FK, status, copy_id FK (when ready), created_at, expires_at | status CHECK (waiting, ready, fulfilled, canceled, expired) |",
   "| idempotency_keys | caller, key, response, created_at | PK (caller, key); kept 24 h |",
   "",
   "- **Core invariant:** `CREATE UNIQUE INDEX loans_one_open ON loans (copy_id) WHERE returned_at IS NULL`. Any number of returned loans per copy, at most one open. A second checkout hits a unique violation → 409.",
