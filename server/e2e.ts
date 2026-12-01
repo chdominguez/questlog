@@ -99,6 +99,7 @@ const grader: Deps["grader"] = () => async (i) => ({
     { area: "tradeoffs", score: 3, note: "No numbers behind the choices." },
   ] }),
 }) satisfies Grade;
+const interviewer: Deps["interviewer"] = () => async () => "Assume 2,000 teams and 50 writes a second at peak.";
 const improver: Deps["improver"] = () => async () => ({ improved: "A list keeps order so each item has an index and can be read by position.", corrections: [{ quote: "order", fix: "keeps insertion order" }] });
 
 // ---- Stripe: checkout page on this server, signed webhooks into the API ----
@@ -128,7 +129,7 @@ const stripe = {
   invoices: { retrieve: async (id: string) => invoices.get(id) },
 } as unknown as Stripe;
 
-const deps = defaultDeps({ fetch: fakeFetch, anthropic: () => anthropic, stripe: () => stripe, grader, improver });
+const deps = defaultDeps({ fetch: fakeFetch, anthropic: () => anthropic, stripe: () => stripe, grader, improver, interviewer });
 deps.session = sessionFrom(createAuth(env, db.sqlite, deps));
 const api = createApi(deps);
 
