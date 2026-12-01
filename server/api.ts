@@ -75,7 +75,7 @@ function parseSave(v: unknown, board: boolean): (Omit<SavedAnswer, "id" | "creat
   if (!str(b.levelId, 200, 1)) return "Invalid levelId";
   if (!str(b.prompt, MAX_TEXT, 1)) return "Invalid prompt";
   const [min, max] = board ? [0, MAX_BOARD_ANSWER] : [1, MAX_ANSWER];
-  if (!str(b.answer, max, min)) return `Answer must be ${min} to ${max} characters`;
+  if (!str(b.answer, max, min)) return min ? `Answer must be 1 to ${max} characters` : `Notes must be at most ${max} characters`;
   const elements = (b.board as { elements?: unknown } | null | undefined)?.elements;
   if (b.board !== undefined && !(board && Array.isArray(elements))) return "Invalid board";
   const scene = elements === undefined ? undefined : JSON.stringify({ elements });
