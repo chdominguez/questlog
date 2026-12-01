@@ -53,3 +53,8 @@ export const cspHeader: MiddlewareHandler = async (c, next) => {
   if (c.res.headers.get("content-type")?.startsWith("text/html")) c.res.headers.set("Content-Security-Policy", CSP);
   else if (/\/runner\.worker-[\w-]+\.js$/.test(c.req.path)) c.res.headers.set("Content-Security-Policy", WORKER_CSP);
 };
+/** The iOS and Android apps load the board's CJK font from here (src/answers/Board.tsx), and fonts load in CORS mode. */
+export const fontCors: MiddlewareHandler = async (c, next) => {
+  await next();
+  if (c.req.path.startsWith("/excalidraw/fonts/")) c.res.headers.set("Access-Control-Allow-Origin", "*");
+};
