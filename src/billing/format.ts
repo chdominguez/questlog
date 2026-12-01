@@ -20,6 +20,7 @@ const COURSE = new Set<Action | null>(["course_topic", "course_files", "course_w
 const REFUND: Record<Action, string> = {
   course_topic: "Refund: build failed", course_files: "Refund: build failed", course_web: "Refund: build failed",
   grade: "Refund: grading failed", improve: "Refund: grading failed", narration: "Refund: audio failed", mock: "Refund: mock exam failed",
+  ask: "Refund: question failed",
 };
 
 function labelOf(r: LedgerRow): string {
@@ -35,17 +36,18 @@ function labelOf(r: LedgerRow): string {
   if (COURSE.has(r.action)) return r.label ? `Course: ${r.label}` : "Course build";
   if (r.action === "grade") return "Grade";
   if (r.action === "improve") return "Stronger answer";
+  if (r.action === "ask") return "Interviewer question";
   if (r.action === "mock") return r.label ? `Mock exam: ${r.label}` : "Mock exam";
   return r.label ? `Narration: ${r.label}` : "Narration";
 }
 
 export interface Line { key: string; at: string; label: string; delta: number; free: boolean }
 
-/** Ledger rows as display lines; same-day grade and stronger-answer spends collapse into "Grade × 6". */
+/** Ledger rows as display lines; same-day grade, stronger-answer and question spends collapse into "Grade × 6". */
 export function lines(rows: LedgerRow[]): Line[] {
   const out: (Line & { group?: string; n: number })[] = [];
   for (const r of rows) {
-    const group = r.kind === "spend" && (r.action === "grade" || r.action === "improve") ? `${r.action}:${r.createdAt.slice(0, 10)}` : undefined;
+    const group = r.kind === "spend" && (r.action === "grade" || r.action === "improve" || r.action === "ask") ? `${r.action}:${r.createdAt.slice(0, 10)}` : undefined;
     const prev = out[out.length - 1];
     if (group && prev?.group === group) {
       prev.n++;

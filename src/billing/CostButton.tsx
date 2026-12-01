@@ -33,7 +33,7 @@ export function CostButton({ action, label, free, busy, busyLabel, disabled, cla
     <>
       <button type="button" className={className} disabled={disabled || busy} aria-busy={busy || undefined} aria-keyshortcuts={keyshortcuts} onClick={press}>
         {busy && busyLabel ? busyLabel : (
-          <>{label}{text && <> <span aria-hidden="true">·</span> {text}{text !== "Free" && <span className="sr"> credits</span>}</>}</>
+          <>{label}{text && <> <span aria-hidden="true">·</span> {text}{text !== "Free" && <span className="sr"> {cost === 1 ? "credit" : "credits"}</span>}</>}</>
         )}
       </button>
       {asking && credits && (

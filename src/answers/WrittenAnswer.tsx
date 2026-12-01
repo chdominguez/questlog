@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Microphone } from "@phosphor-icons/react";
 import type { Challenge } from "../course/schema";
-import type { Grade, GradeRequest, SavedAnswer } from "../../shared/api-types";
+import type { Grade, GradeRequest, InterviewTurn, SavedAnswer } from "../../shared/api-types";
 import { Md } from "../ui/Md";
 import { Snippet } from "../code/Snippet";
 import { play } from "../audio/sfx";
-import { ApiError, gradeAnswer, improveAnswer, listAnswers, saveAnswer } from "./api";
+import { ApiError, askInterviewer, gradeAnswer, improveAnswer, listAnswers, saveAnswer } from "./api";
 import { newKey } from "../api";
 import { useSession } from "../auth/session";
 import { CostButton } from "../billing/CostButton";
@@ -23,8 +23,11 @@ const Board = lazy(() => import("./Board"));
 type Written = Extract<Challenge, { type: "written" }>;
 type Phase = "edit" | "grading" | "graded" | "improving" | "rating" | "rated";
 
-const MAX = 8000, BOARD_MAX = 16_000; // match server MAX_ANSWER and MAX_BOARD_ANSWER
+const MAX = 8000, BOARD_MAX = 24_000; // match server MAX_ANSWER and MAX_BOARD_ANSWER (board notes plus clarifications)
 const NOTES = "Functional:\nNon-functional:\nScale:\nOut of scope:\nAPI:\n";
+const TURN_MAX = 730; // one more clarification at the server's limits (300 + 400 characters), with its labels and the heading
+/** The interviewer's answers as they go with the notes to the grader and into the saved answer. */
+const clarifications = (qa: InterviewTurn[]) => (qa.length ? `\n\nClarifications:\n${qa.map((t) => `Q: ${t.q}\nA: ${t.a}`).join("\n")}` : "");
 const SCENE_MAX = 1024 * 1024; // matches server MAX_SCENE
 
 export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, mockId, onMockFailed }: {
@@ -39,9 +42,17 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const { me } = useSession();
   const ai = me?.features.ai !== false;
   const board = !!challenge.board;
-  const max = board ? BOARD_MAX : MAX;
+  const [qa, setQa] = useState<InterviewTurn[]>([]);
+  const qaRef = useRef<InterviewTurn[]>([]);
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const clar = clarifications(qa);
+  const max = board ? BOARD_MAX - clar.length : MAX;
   /** " · <n> credits refunded" when billing is on and the action was paid. */
-  const refunded = (cost: "grade" | "improve") => (me?.credits ? ` · ${me.credits.costs[cost]} credits refunded` : "");
+  const refunded = (cost: "grade" | "improve" | "ask") => {
+    const n = me?.credits?.costs[cost];
+    return n ? ` · ${n} ${n === 1 ? "credit" : "credits"} refunded` : "";
+  };
   const [text, setText] = useState(board ? NOTES : "");
   const [phase, setPhase] = useState<Phase>("edit");
   const [grade, setGrade] = useState<Grade | null>(null);
@@ -97,7 +108,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     // A board past the server's limit stays out; the notes and the grade still save.
     const withBoard = board && new TextEncoder().encode(JSON.stringify({ elements })).length <= SCENE_MAX;
     return saveAnswer({
-      challengeId: challenge.id, levelId, prompt: challenge.prompt, answer: textRef.current.trim(),
+      challengeId: challenge.id, levelId, prompt: challenge.prompt, answer: textRef.current.trim() + clarifications(qaRef.current),
       source: sourceOf(used.current.typed, used.current.dictated),
       seconds: Math.round((Date.now() - startedAt.current) / 1000),
       ...extra,
@@ -154,7 +165,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     abort.current = new AbortController();
     try {
       const extra = board ? await shot() : {};
-      const g = await gradeAnswer({ challengeId: challenge.id, answer: text.trim(), ...(mockId && { mockId }), ...extra }, newKey(), abort.current.signal);
+      const g = await gradeAnswer({ challengeId: challenge.id, answer: text.trim() + clar, ...(mockId && { mockId }), ...extra }, newKey(), abort.current.signal);
       setGrade(g);
       setPhase("graded");
       await save({ grade: g });
@@ -192,6 +203,26 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     setPhase("graded");
   }
 
+  async function ask() {
+    const q = question.trim();
+    if (!q || asking) return;
+    setAsking(true);
+    setNotice("");
+    try {
+      const { answer } = await askInterviewer({ challengeId: challenge.id, question: q, history: qaRef.current }, newKey());
+      qaRef.current = [...qaRef.current, { q, a: answer }];
+      setQa(qaRef.current);
+      setQuestion("");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 400) setNotice(e.message);
+      else if (!(e instanceof ApiError && e.status === 402)) { // 402 opened the top-up sheet
+        const timeout = e instanceof DOMException && e.name === "TimeoutError";
+        setNotice(`${timeout ? "Interviewer timed out" : "Interviewer unavailable"}${timeout || (e instanceof ApiError && e.body.refunded === true) ? refunded("ask") : ""}`);
+      }
+    }
+    setAsking(false);
+  }
+
   async function rate(score: number) {
     setSelfScore(score);
     setPhase("rated");
@@ -204,6 +235,8 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const graded = phase === "graded" || phase === "improving";
   const showModel = graded || phase === "rating" || phase === "rated";
   const hasAnswer = (!!text.trim() && text.trim() !== NOTES.trim()) || drawn;
+  // Questions stop when one more answer would push notes and clarifications past BOARD_MAX, or past the server's 12 earlier turns.
+  const canAsk = board && editing && ai && !isDemo && qa.length <= 12 && text.length + clar.length + TURN_MAX <= BOARD_MAX;
 
   const prompt = (
     <div className="wa-prompt">
@@ -251,6 +284,21 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       {dict.interim && <p className="wa-interim" aria-live="polite">{dict.interim}</p>}
       {dict.recording && !dict.interim && <p className="wa-interim" aria-live="polite">Listening…</p>}
       {dict.error && <p className="wa-error" role="alert">{dict.error}</p>}
+      {board && (qa.length > 0 || canAsk) && (
+        <div className="wa-ask">
+          {qa.length > 0 && (
+            <dl className="wa-qa">
+              {qa.map((t, i) => <Fragment key={i}><dt>{t.q}</dt><dd>{t.a}</dd></Fragment>)}
+            </dl>
+          )}
+          {canAsk && (
+            <form className="wa-ask-row" onSubmit={(e) => { e.preventDefault(); ask(); }}>
+              <input className="scr-input" value={question} maxLength={300} aria-label="Question" readOnly={asking} onChange={(e) => setQuestion(e.target.value)} />
+              <CostButton action="ask" label="Ask" busy={asking} busyLabel="Asking…" disabled={!question.trim()} className="btn ghost" onPress={ask} />
+            </form>
+          )}
+        </div>
+      )}
       {notice && <p className="wa-notice" role="status">{notice}</p>}
 
       {(phase === "edit" || phase === "grading") && (
