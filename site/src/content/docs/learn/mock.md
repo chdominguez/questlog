@@ -15,6 +15,8 @@ A mock exam puts you under real exam conditions: a clock, a set of written quest
 
 The questions are the written challenges of the boss level. When the boss has none, Questie picks up to 8 written challenges from across the course.
 
+When the boss level has [whiteboard challenges](/learn/whiteboard/#mock-design-interviews), the exam is a design interview instead: one of them, picked at random.
+
 ## During the exam
 
 - Answer each question, typed or [dictated](/learn/written/#dictation).
