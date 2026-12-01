@@ -9,6 +9,7 @@ const credits = { plan: 0, topup: 40, total: 40, planExpiresAt: null, freeCourse
 
 test("cost button label: cost, Free, plain when billing is off; confirm at confirmAt", () => {
   expect(costOf(credits, "grade")).toEqual({ text: "2", cost: 2, confirm: false });
+  expect(costOf(credits, "board_grade")).toEqual({ text: "7", cost: 7, confirm: false });
   expect(costOf(credits, "course_files")).toEqual({ text: "150", cost: 150, confirm: true });
   expect(costOf(credits, "course_topic", true)).toEqual({ text: "Free", cost: 0, confirm: false });
   expect(costOf(null, "course_web")).toEqual({ text: null, cost: 0, confirm: false });
@@ -28,12 +29,16 @@ test("ledger lines: labels per kind, same-day grades grouped, signs", () => {
     row("9", "plan_grant", 1000), row("10", "plan_expire", -140), row("11", "pack", 500), row("12", "store_refund", -500),
     row("13", "spend", -20, "mock", undefined, "HTTP basics"), row("14", "spend", -10, "narration", undefined, "Status codes"),
     row("15", "spend", -1, "ask"), row("16", "spend", -1, "ask"), row("17", "refund", 1, "ask"),
+    // The server sends the course title as the label of a whiteboard grade; the line ignores it.
+    row("18", "spend", -7, "board_grade", undefined, "System design"), row("19", "spend", -7, "board_grade", undefined, "System design"),
+    row("20", "refund", 7, "board_grade"),
   ]);
   expect(ls.map((l) => [l.label, signed(l)])).toEqual([
     ["Course: Rust ownership", "−150"], ["Refund: build failed", "+150"], ["Grade × 3", "−6"], ["Stronger answer", "−3"], ["Grade", "−2"],
     ["Course build", "Free"], ["Monthly credits", "+1,000"], ["Plan reset", "−140"], ["Top-up", "+500"], ["Purchase reversed", "−500"],
     ["Mock exam: HTTP basics", "−20"], ["Narration: Status codes", "−10"],
     ["Interviewer question × 2", "−2"], ["Refund: question failed", "+1"],
+    ["Whiteboard grade × 2", "−14"], ["Refund: grading failed", "+7"],
   ]);
 });
 
