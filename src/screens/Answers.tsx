@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import type { SavedAnswer } from "../../shared/api-types";
-import { courseOf, type Course } from "../course/registry";
+import { CHALLENGES, courseOf, type Course } from "../course/registry";
 import { href } from "../ui/route";
 
 import { Md, summaryLine } from "../ui/Md";
-import { listAnswers } from "../answers/api";
+import { ApiError, getBoard, listAnswers } from "../answers/api";
+import type { Elements } from "../answers/boardScene";
 import { toMarkdown } from "../../shared/export";
 import { groupAnswers, scoreOf } from "../../shared/group";
 import { GradeView, ScorePill } from "../answers/GradeView";
@@ -13,6 +14,27 @@ import { fmtDate, SOURCE_LABEL } from "../answers/text";
 import { Hud } from "../engine/Hud";
 import "../answers/answers.css";
 import "./screens.css";
+
+const Board = lazy(() => import("../answers/Board"));
+
+/** The saved board of one attempt, fetched on demand; nothing when the attempt has none. */
+function SavedBoard({ id }: { id: string }) {
+  const [state, setState] = useState<"idle" | "loading" | "failed" | "none" | Elements>("idle");
+  if (state === "none") return null;
+  if (typeof state === "object") return <div className="wab"><Suspense fallback={null}><Board initial={state} readOnly /></Suspense></div>;
+  const show = () => {
+    setState("loading");
+    getBoard(id).then((b) => setState(b.elements), (e) => setState(e instanceof ApiError && e.status === 404 ? "none" : "failed"));
+  };
+  return (
+    <>
+      <button type="button" className="btn ghost" disabled={state === "loading"} onClick={show}>Show board</button>
+      {state === "failed" && <p className="wa-error" role="alert">Couldn't load board</p>}
+    </>
+  );
+}
+
+const isBoard = (id: string) => { const c = CHALLENGES[id]; return c?.type === "written" && !!c.board; };
 
 // Built here, not by GET /api/export, so it gets level titles and local time.
 function download(all: SavedAnswer[], levels: { id: string; title: string }[]) {
@@ -65,6 +87,7 @@ export function AnswersScreen({ course }: { course: Course }) {
                     </summary>
                     <div className="ans-try-body wa">
                       <p>{a.answer}</p>
+                      {isBoard(a.challengeId) && <SavedBoard id={a.id} />}
                       {a.grade && <GradeView grade={a.grade} />}
                     </div>
                   </details>

@@ -137,6 +137,41 @@ test("save, list and export round-trip", async () => {
   expect(md).toContain("Yo lo haría así.");
 });
 
+test("a board answer saves its scene apart: lists leave it out, only its owner reads it back", async () => {
+  const boards = resolve(CourseSchema.parse({
+    id: "b", title: "B", lang: "en",
+    levels: [{ id: "l", order: 1, title: "L", theory: [], challenges: [
+      { id: "d", type: "written", board: true, prompt: "Design X", model: "M", keyPoints: ["a", "b"] },
+      { id: "w", type: "written", prompt: "Why?", model: "M", keyPoints: ["a", "b"] },
+    ] }],
+  }));
+  const app = api({ courses: [course, boards] });
+  const elements = [{ id: "r1", type: "rectangle", x: 0, y: 0 }];
+  const base = { challengeId: "b:d", levelId: "b:l", prompt: "Design X", answer: "", source: "typed", board: { elements } };
+  const r = await app.req("/answers", post(base));
+  expect(r.status).toBe(201);
+  const a = (await r.json()) as SavedAnswer;
+  expect(a).not.toHaveProperty("board");
+  expect(a).not.toHaveProperty("scene");
+  expect((await app.req("/answers", post({ ...base, answer: "n".repeat(16_000) }))).status).toBe(201);
+  expect((await app.req("/answers", post({ ...base, answer: "n".repeat(16_001) }))).status).toBe(400);
+  expect((await app.req("/answers", post({ ...base, board: { elements: "x" } }))).status).toBe(400);
+  expect((await app.req("/answers", post({ ...base, board: { elements: ["x".repeat(1024 * 1024)] } }))).status).toBe(400);
+  // Not a board challenge: no board, and the usual 1 to 8000 characters.
+  const written = { ...base, challengeId: "b:w", prompt: "Why?", answer: "Because" };
+  expect((await app.req("/answers", post(written))).status).toBe(400);
+  const { board: _, ...plain } = written;
+  expect((await app.req("/answers", post(plain))).status).toBe(201);
+  expect((await app.req("/answers", post({ ...plain, answer: "" }))).status).toBe(400);
+
+  const list = (await (await app.req("/answers")).json()) as SavedAnswer[];
+  expect(list).toHaveLength(3);
+  expect(list.some((x) => "board" in x || "scene" in x)).toBe(false);
+  expect(await (await app.req(`/answers/${a.id}/board`)).json()).toEqual({ elements });
+  expect((await app.req(`/answers/${a.id}/board`, as("other"))).status).toBe(404);
+  expect((await app.req(`/answers/${list[0].id}/board`)).status).toBe(404); // the plain answer has none
+});
+
 test("progress: 404 when empty, newest wins", async () => {
   const app = api();
   expect((await app.req("/progress")).status).toBe(404);
@@ -191,13 +226,18 @@ test("notes: CRUD, validation, search and tag filter", async () => {
   expect(await list()).toEqual(["Stripe"]);
 });
 
-test("body limits: 256 KB, 2 MB for course re-uploads, 20 MB for uploads", async () => {
+test("body limits: 256 KB, 2 MB for course re-uploads and answers, 3 MB for grades, 20 MB for uploads", async () => {
   const app = api();
   const big = (method: string, path: string, size: number, type = "application/json") =>
     app.req(path, { method, headers: { "Content-Type": type, "Content-Length": String(size) }, body: "x".repeat(size) });
-  const res = await big("POST", "/answers", 300 * 1024);
+  const res = await big("POST", "/notes", 300 * 1024);
   expect(res.status).toBe(413);
   expect((await res.json()).code).toBe("too_large");
+  expect((await big("POST", "/answers", 300 * 1024)).status).not.toBe(413);
+  expect((await big("POST", "/answers", 2.1 * 1024 * 1024)).status).toBe(413);
+  expect((await big("POST", "/grade", 2.1 * 1024 * 1024)).status).not.toBe(413);
+  expect((await big("POST", "/grade", 3.1 * 1024 * 1024)).status).toBe(413);
+  expect((await big("POST", "/answers/a/improve", 300 * 1024)).status).toBe(413);
   expect((await big("PUT", "/courses/t", 300 * 1024)).status).not.toBe(413);
   expect((await big("POST", "/webhooks/stripe", 300 * 1024)).status).toBe(413);
   expect((await big("POST", "/auth/sign-in/email", 300 * 1024)).status).toBe(413);
