@@ -4,13 +4,16 @@ import { Button, Excalidraw, exportToBlob, MainMenu } from "@excalidraw/excalidr
 import "@excalidraw/excalidraw/index.css";
 import { CornersIn, CornersOut } from "@phosphor-icons/react";
 import type { BoardShot } from "../../shared/api-types";
+import { API_BASE } from "../platform";
 import { isDark, onTheme } from "../ui/theme";
 import { fitImage, live, loadDraft, saveDraft, type Draft, type Elements } from "./boardScene";
 
 // Fonts come from the app itself (vite.config.ts copies them into the build), never from Excalidraw's CDN fallback.
 // Absolute, so it also resolves under the capacitor:// scheme the iOS app runs on.
+// The native apps ship without Xiaolai (CJK): Excalidraw tries each path in turn, so it comes from the server.
 const assets = import.meta.env.DEV ? "/node_modules/@excalidraw/excalidraw/dist/prod/" : `${import.meta.env.BASE_URL}excalidraw/`;
-Object.assign(window, { EXCALIDRAW_ASSET_PATH: new URL(assets, location.href).href });
+const local = new URL(assets, location.href).href;
+Object.assign(window, { EXCALIDRAW_ASSET_PATH: API_BASE ? [local, `${API_BASE}/excalidraw/`] : local });
 
 /** The board as the grader sees it, light whatever the app theme. Null when nothing is drawn or it can't get under 1.5 MB. */
 export async function snapshot(elements: Elements): Promise<Pick<BoardShot, "image" | "mime"> | null> {

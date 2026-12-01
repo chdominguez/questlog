@@ -7,7 +7,7 @@ import { createAuth, sessionFrom } from "./auth";
 import { openDb } from "./db";
 import { readEnv, type Env } from "./env";
 import { startJobs } from "./jobs";
-import { createMedia, cspHeader } from "./media";
+import { createMedia, cspHeader, fontCors } from "./media";
 import { startReminders } from "./reminders";
 
 const config = readEnv();
@@ -37,6 +37,7 @@ const app = new Hono<{ Bindings: Env }>()
     else if (NO_CACHE.includes(p) || p === "/") c.res.headers.set("Cache-Control", "no-cache");
   })
   .use(cspHeader)
+  .use(fontCors)
   .use(serveStatic({ root: "dist" }))
   .get("*", (c) => /\.\w+$/.test(c.req.path) ? c.text("Not found", 404) : c.html(index()));
 
