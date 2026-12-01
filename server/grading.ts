@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import type { BoardShot, Grade, MockStart } from "../shared/api-types";
+import type { BoardShot, Grade, InterviewTurn, MockStart } from "../shared/api-types";
 import { courseOf, type Course } from "../src/course/registry";
 import { MAX_ANSWER, MAX_BOARD_ANSWER, qualified, str, type App, type Deps } from "./api";
 import { findCourse, GRADER_MAX_CHARS, graderChars } from "./courses";
@@ -57,6 +57,9 @@ function parseBoard(v: unknown): BoardShot | string {
   return { image: b.image, mime: b.mime, labels: b.labels, edges: b.edges };
 }
 
+const turns = (v: unknown): v is InterviewTurn[] =>
+  Array.isArray(v) && v.length <= 12 && v.every((t) => !!t && typeof t === "object" && str(t.q, 300, 1) && str(t.a, 400, 1));
+
 /** Questions a mock serves: one board challenge of the boss level, else its written challenges, else up to 8 from all levels (src/answers/mock.ts). */
 export function mockQuestions(course: Course): number {
   const w = (l: Course["levels"][number]) => l.challenges.filter((x) => x.type === "written").length;
@@ -70,7 +73,7 @@ registerSweep(async ({ db }) => { db.tx((q) => q.run("DELETE FROM mock_sessions 
 
 type MockRow = { user_id: string; course_id: string; spend_id: string | null; grades_left: number; expires_at: string };
 
-/** POST /grade, /answers/:id/improve, /mock. */
+/** POST /grade, /answers/:id/improve, /mock, /interview. */
 export function gradingRoutes(deps: Deps): Hono<App> {
   const body = async (c: Context<App>) => ((await c.req.json().catch(() => undefined)) ?? {}) as Record<string, unknown>;
   const notConfigured = (c: Context<App>) => err(c, 503, "not_configured", { feature: "grader" }, "Grader not configured (missing ANTHROPIC_API_KEY)");
@@ -142,6 +145,21 @@ export function gradingRoutes(deps: Deps): Hono<App> {
         await c.env.DB.prepare("UPDATE answers SET grade = ? WHERE id = ? AND user_id = ?").bind(JSON.stringify(saved), id, c.get("user")).run();
         return c.json(out);
       });
+    })
+    .post("/interview", async (c) => {
+      const ask = deps.interviewer(c.env);
+      if (!ask) return notConfigured(c);
+      const { challengeId, question, history } = await body(c);
+      if (!qualified(challengeId)) return err(c, 400, "invalid_request", {}, "Invalid challengeId");
+      if (!str(question, 300, 1)) return err(c, 400, "invalid_request", {}, "Question must be 1 to 300 characters");
+      if (!turns(history)) return err(c, 400, "invalid_request", {}, "Up to 12 earlier questions and answers");
+      const input = await written(deps, c, challengeId, "");
+      if (input === 404) return err(c, 404, "not_found", {}, "Unknown challenge");
+      if (input === 413) return err(c, 400, "too_large", {}, "Challenge too long to grade");
+      if (input === 400 || input.board === undefined) return err(c, 400, "invalid_request", {}, "Not a board challenge");
+      const { prompt, model, keyPoints, lang } = input;
+      return charge(c, "ask", challengeId, async () =>
+        c.json({ answer: (await ask({ prompt, model, keyPoints, lang, question, history })).slice(0, 400) }));
     })
     .post("/mock", async (c) => {
       if (!deps.grader(c.env)) return notConfigured(c);
