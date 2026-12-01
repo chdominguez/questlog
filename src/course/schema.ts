@@ -59,6 +59,7 @@ export const ChallengeSchema = z.discriminatedUnion("type", [
     model: md("Model answer"),
     keyPoints: z.array(z.string().min(1)).min(2).describe("What a strong answer must mention; sent to the grader"),
     seconds: z.number().int().positive().optional().describe("Soft time limit"),
+    board: z.boolean().optional().describe("Answer on a whiteboard next to the notes; the grader sees a snapshot of the board"),
   }).strict(),
   z.object({
     ...base, type: z.literal("match"),
