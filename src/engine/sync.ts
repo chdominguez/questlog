@@ -9,9 +9,9 @@ const USER_KEY = "ql.user";
 /** Per-account keys: progress (current, old and legacy), cached courses and /me, seen jobs, the low-balance notice. */
 const ACCOUNT_KEYS = new Set([STORAGE_KEY, OLD_STORAGE_KEY, LEGACY_KEY, "ql.courses", "ql.me", "ql.seenJobs", "ql.lowWarned"]);
 
-/** Removes the previous account's local data, kata drafts and level positions (another account, or this one deleted). */
+/** Removes the previous account's local data, kata, notes and board drafts and level positions (another account, or this one deleted). */
 export function wipeLocal() {
-  try { for (const k of Object.keys(localStorage)) if (ACCOUNT_KEYS.has(k) || k.startsWith("ql.kata.") || k.startsWith(POS_PREFIX) || k.startsWith("eq2.kata.")) localStorage.removeItem(k); }
+  try { for (const k of Object.keys(localStorage)) if (ACCOUNT_KEYS.has(k) || k.startsWith("ql.kata.") || k.startsWith("ql.notes.") || k.startsWith("ql.board.") || k.startsWith(POS_PREFIX) || k.startsWith("eq2.kata.")) localStorage.removeItem(k); }
   catch { /* storage off */ }
 }
 

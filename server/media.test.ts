@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { Hono, type Context } from "hono";
-import { createMedia, CSP, cspHeader, WORKER_CSP } from "./media";
+import { createMedia, CSP, cspHeader, fontCors, WORKER_CSP } from "./media";
 
 const dir = mkdtempSync(join(tmpdir(), "questie-media-"));
 mkdirSync(join(dir, "c"));
@@ -50,4 +50,12 @@ test("cspHeader: HTML pages get the CSP, the kata worker its own, other response
   expect((await app.request("/")).headers.get("content-security-policy")).toBe(CSP);
   expect((await app.request("/a.js")).headers.get("content-security-policy")).toBeNull();
   expect((await app.request("/assets/runner.worker-Ab_1.js")).headers.get("content-security-policy")).toBe(WORKER_CSP);
+});
+
+test("fontCors: board fonts allow any origin, other paths none", async () => {
+  const app = new Hono().use(fontCors).get("*", (c) => c.body("x"));
+  expect((await app.request("/excalidraw/fonts/Xiaolai/Xiaolai-Regular-0a.woff2")).headers.get("access-control-allow-origin")).toBe("*");
+  for (const p of ["/", "/assets/a.js", "/excalidraw/a.js", "/media/c/a.mp4"]) {
+    expect((await app.request(p)).headers.get("access-control-allow-origin"), p).toBeNull();
+  }
 });
