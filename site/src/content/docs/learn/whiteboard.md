@@ -64,7 +64,7 @@ When a course's boss level has whiteboard challenges, its [mock exam](/learn/moc
 
 ## Your boards, kept
 
-Every attempt is saved with your board, your notes, the interviewer's answers and the grade. Open the course's **Answers** tab, pick the attempt and press **Show board**: the board reopens as you left it, read-only, with your notes and the full rubric.
+Every attempt is saved with your board, your notes and the interviewer's answers, and a graded one with its full rubric. Open the course's **Answers** tab, pick the attempt and press **Show board**: the board reopens as you left it, read-only.
 
 ## Practice with System design interviews
 
