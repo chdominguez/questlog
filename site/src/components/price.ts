@@ -15,6 +15,6 @@ export const costs = ([
   ["Grade a written answer", COSTS.grade, "/learn/written/"],
   ["Stronger answer and corrections", COSTS.improve, "/learn/written/"],
   ["Mock exam session", COSTS.mock, "/learn/mock/"],
-  ["Clarifying question to the AI interviewer", COSTS.ask, "/learn/written/"],
+  ["Clarifying question to the AI interviewer", COSTS.ask, "/learn/whiteboard/"],
   ["Narrated lesson, once per lesson and voice", COSTS.narration, "/learn/narration/"],
 ] as const).map(([action, credits, href]) => ({ action, credits, href, perMonth: num(Math.floor(PLAN.credits / credits)) }));
