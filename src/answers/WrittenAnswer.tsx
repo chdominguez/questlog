@@ -42,6 +42,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const { me } = useSession();
   const ai = me?.features.ai !== false;
   const board = !!challenge.board;
+  const gradeAction = board ? "board_grade" : "grade";
   const [qa, setQa] = useState<InterviewTurn[]>([]);
   const qaRef = useRef<InterviewTurn[]>([]);
   const [question, setQuestion] = useState("");
@@ -49,7 +50,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const clar = clarifications(qa);
   const max = board ? BOARD_MAX - clar.length - (asking ? TURN_MAX : 0) : MAX; // room for the answer on its way
   /** " · <n> credits refunded" when billing is on and the action was paid. */
-  const refunded = (cost: "grade" | "improve" | "ask") => {
+  const refunded = (cost: "grade" | "board_grade" | "improve" | "ask") => {
     const n = me?.credits?.costs[cost];
     return n ? ` · ${n} ${n === 1 ? "credit" : "credits"} refunded` : "";
   };
@@ -180,7 +181,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       } else {
         const timeout = e instanceof DOMException && e.name === "TimeoutError";
         const paid = !mockId && (timeout || (e instanceof ApiError && e.body.refunded === true));
-        setNotice(`${timeout ? "Grader timed out" : "Grader unavailable"}${paid ? refunded("grade") : ""}`);
+        setNotice(`${timeout ? "Grader timed out" : "Grader unavailable"}${paid ? refunded(gradeAction) : ""}`);
         setPhase("rating");
       }
     }
@@ -308,7 +309,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
               {phase === "grading" ? "Grading…" : "Grade"}
             </button>
           ) : (
-            <CostButton action="grade" label="Grade" busy={phase === "grading"} busyLabel="Grading…" disabled={!hasAnswer} keyshortcuts="Control+Enter Meta+Enter" onPress={correct} />
+            <CostButton action={gradeAction} label="Grade" busy={phase === "grading"} busyLabel="Grading…" disabled={!hasAnswer} keyshortcuts="Control+Enter Meta+Enter" onPress={correct} />
           ))}
           <button type="button" className="btn ghost" onClick={() => setPhase("rating")} disabled={phase === "grading"}>
             Show model answer

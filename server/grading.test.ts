@@ -292,6 +292,21 @@ test("a board grade sends the image and the board text to Claude and returns the
   expect(sent[2].output_config.format.schema.required).not.toContain("rubric");
 });
 
+test("board challenges charge board_grade (7), drawn or notes only; written ones charge grade (2)", async () => {
+  const req = api();
+  expect((await req("/grade", post({ challengeId: "d:b1", answer: "", board: shot }, "price"))).status).toBe(200);
+  expect((await req("/grade", post({ challengeId: "d:b1", answer: "Notes only" }, "price"))).status).toBe(200);
+  expect((await req("/grade", post({ challengeId: "d:w", answer: "x" }, "price"))).status).toBe(200);
+  expect(bank.spent.map((s) => [s.action, s.cost])).toEqual([["board_grade", 7], ["board_grade", 7], ["grade", 2]]);
+  expect(bank.balance).toBe(84);
+
+  bank.balance = 6; // enough for a written grade, not a board one
+  const poor = await req("/grade", post({ challengeId: "d:b1", answer: "", board: shot }, "price"));
+  expect(poor.status).toBe(402);
+  expect(await poor.json()).toMatchObject({ code: "insufficient_credits", action: "board_grade", cost: 7, balance: 6 });
+  expect(calls.grade).toBe(3);
+});
+
 test("parseGrade keeps a bounded rubric", () => {
   const row = { area: "api", score: 7, note: "No pagination." };
   expect(parseGrade({ ...grade, rubric: [row] })).toEqual({ ...grade, rubric: [row] });
@@ -311,6 +326,8 @@ test("mock: a boss level with board challenges serves one, so the exam holds two
   expect((await g(mockId)).status).toBe(200);
   expect((await g(mockId)).status).toBe(200);
   expect(await (await g(mockId)).json()).toMatchObject({ code: "mock_exhausted" });
+  expect(bank.spent.map((s) => s.action)).toEqual(["mock"]); // board grades inside the exam charge nothing
+  expect(bank.balance).toBe(80);
   fail.grade = true;
   expect(await (await g(await start())).json()).toMatchObject({ code: "ai_failed", refunded: true }); // first grade of one question
 });

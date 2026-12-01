@@ -148,6 +148,7 @@ test("credits(): costs, thresholds, subscription and notice", () => {
   expect(c).toMatchObject({ plan: 1000, topup: 0, total: 1000, freeCourses: 1, confirmAt: 100, lowAt: 100, notice: "New costs" });
   expect(c.costs.course_topic).toBe(100);
   expect(c.costs.ask).toBe(1);
+  expect(c.costs.board_grade).toBe(7);
   expect(c.subscription).toEqual({ provider: "stripe", status: "active", periodEnd: future, cancelAtPeriodEnd: false });
   expect(c.planExpiresAt! > future).toBe(true);
 });

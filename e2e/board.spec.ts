@@ -60,7 +60,7 @@ test("draw on a board challenge, grade it and reopen the board in Answers", asyn
   await expect(page.getByText("Assume 2,000 teams and 50 writes a second at peak.")).toBeVisible();
   const graded = page.waitForRequest((r) => r.url().endsWith("/api/grade"));
   const saved = page.waitForRequest((r) => r.url().endsWith("/api/answers") && r.method() === "POST");
-  await page.getByRole("button", { name: /Grade 2/ }).click();
+  await page.getByRole("button", { name: /Grade 7/ }).click();
   const clarification = "Clarifications:\nQ: How many users?\nA: Assume 2,000 teams and 50 writes a second at peak.";
   expect((await graded).postDataJSON().answer).toContain(clarification);
   expect((await saved).postDataJSON().answer).toContain(clarification);
