@@ -15,7 +15,7 @@ import { GradeView, ScorePill, Stronger } from "./GradeView";
 import { fmtDate, insertAt, mmss, SELF_RATINGS, SOURCE_LABEL, sourceOf } from "./text";
 import { scoreOf } from "../../shared/group";
 import { courseById, courseOf } from "../course/registry";
-import { describeScene, live, saveDraft, type Draft, type Elements } from "./boardScene";
+import { describeScene, draftOf, live, loadNotes, NOTES, saveDraft, saveNotes, type Elements, type Notes } from "./boardScene";
 import "./answers.css";
 
 const Board = lazy(() => import("./Board"));
@@ -24,7 +24,6 @@ type Written = Extract<Challenge, { type: "written" }>;
 type Phase = "edit" | "grading" | "graded" | "improving" | "rating" | "rated";
 
 const MAX = 8000, BOARD_MAX = 24_000; // match server MAX_ANSWER and MAX_BOARD_ANSWER (board notes plus clarifications)
-const NOTES = "Functional:\nNon-functional:\nScale:\nOut of scope:\nAPI:\n";
 const TURN_MAX = 730; // one more clarification at the server's limits (300 + 400 characters), with its labels and the heading
 /** The interviewer's answers as they go with the notes to the grader and into the saved answer. */
 const clarifications = (qa: InterviewTurn[]) => (qa.length ? `\n\nClarifications:\n${qa.map((t) => `Q: ${t.q}\nA: ${t.a}`).join("\n")}` : "");
@@ -42,8 +41,12 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const { me } = useSession();
   const ai = me?.features.ai !== false;
   const board = !!challenge.board;
-  const [qa, setQa] = useState<InterviewTurn[]>([]);
-  const qaRef = useRef<InterviewTurn[]>([]);
+  const [draft] = useState(() => (board ? draftOf("board", challenge.id, mockId) : undefined));
+  const [notesDraft] = useState(() => draftOf("notes", challenge.id, mockId));
+  // A reload brings back the answer in progress: notes, the paid clarifications and how it was written.
+  const [start] = useState<Notes>(() => loadNotes(notesDraft) ?? { text: board ? NOTES : "", qa: [], typed: false, dictated: false });
+  const [qa, setQa] = useState<InterviewTurn[]>(start.qa);
+  const qaRef = useRef<InterviewTurn[]>(start.qa);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const clar = clarifications(qa);
@@ -53,7 +56,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     const n = me?.credits?.costs[cost];
     return n ? ` · ${n} ${n === 1 ? "credit" : "credits"} refunded` : "";
   };
-  const [text, setText] = useState(board ? NOTES : "");
+  const [text, setText] = useState(start.text);
   const [phase, setPhase] = useState<Phase>("edit");
   const [grade, setGrade] = useState<Grade | null>(null);
   const [selfScore, setSelfScore] = useState<number | null>(null);
@@ -64,12 +67,11 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const [answerId, setAnswerId] = useState<string | null>(null);
   const [drawn, setDrawn] = useState(false);
   const scene = useRef<Elements>([]);
-  // A mock's board never meets level practice or another mock: its own key, in sessionStorage like the mock session.
-  const [draft] = useState<Draft | undefined>(() => (board ? { key: `ql.board.${mockId ? `${mockId}.` : ""}${challenge.id}`, session: !!mockId } : undefined));
-  const used = useRef({ typed: false, dictated: false });
+  const used = useRef({ typed: start.typed, dictated: start.dictated });
   const startedAt = useRef(Date.now());
   const area = useRef<HTMLTextAreaElement>(null);
-  const textRef = useRef(board ? NOTES : "");
+  const textRef = useRef(start.text);
+  const notesTimer = useRef(0);
   const caret = useRef(0);
   const pendingCaret = useRef<number | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -114,7 +116,9 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       ...extra,
       ...(withBoard && { board: { elements } }),
     }).then((a) => {
-      if (draft) saveDraft(draft, null); // on the server now: the next attempt starts blank, like the notes
+      // On the server now: the next attempt starts blank.
+      if (draft) saveDraft(draft, null);
+      saveNotes(notesDraft, null);
       return a;
     });
   };
@@ -123,6 +127,22 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     abort.current?.abort();
     if (saveOnExit && !saved.current && answered()) record({}).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Writes the notes in progress, if a write is pending. */
+  const flushNotes = () => {
+    if (!notesTimer.current) return;
+    clearTimeout(notesTimer.current);
+    notesTimer.current = 0;
+    saveNotes(notesDraft, { text: textRef.current, qa: qaRef.current, ...used.current });
+  };
+  // Like the board: written a moment after each change, and at once when editing stops, before the answer is saved.
+  // That save drops the draft, and a late write would bring it back.
+  useEffect(() => {
+    if (!editing) { flushNotes(); return; }
+    clearTimeout(notesTimer.current);
+    notesTimer.current = window.setTimeout(flushNotes, 600);
+  }, [text, qa, editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => flushNotes, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!challenge.seconds || !editing) return;
