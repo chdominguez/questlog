@@ -47,7 +47,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const clar = clarifications(qa);
-  const max = board ? BOARD_MAX - clar.length : MAX;
+  const max = board ? BOARD_MAX - clar.length - (asking ? TURN_MAX : 0) : MAX; // room for the answer on its way
   /** " · <n> credits refunded" when billing is on and the action was paid. */
   const refunded = (cost: "grade" | "improve" | "ask") => {
     const n = me?.credits?.costs[cost];
@@ -83,7 +83,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const dict = useDictation((chunk) => {
     if (phaseRef.current !== "edit") return; // a final result can land after stop(), once grading started
     const r = insertAt(textRef.current, caret.current, chunk);
-    textRef.current = r.text.slice(0, max);
+    textRef.current = r.text.slice(0, Math.max(max, textRef.current.length)); // a cap that shrank never cuts notes already written
     caret.current = Math.min(r.pos, max);
     pendingCaret.current = caret.current;
     used.current.dictated = true;
@@ -285,7 +285,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       {dict.recording && !dict.interim && <p className="wa-interim" aria-live="polite">Listening…</p>}
       {dict.error && <p className="wa-error" role="alert">{dict.error}</p>}
       {board && (qa.length > 0 || canAsk) && (
-        <div className="wa-ask">
+        <div className="wa-ask" aria-live="polite">
           {qa.length > 0 && (
             <dl className="wa-qa">
               {qa.map((t, i) => <Fragment key={i}><dt>{t.q}</dt><dd>{t.a}</dd></Fragment>)}
