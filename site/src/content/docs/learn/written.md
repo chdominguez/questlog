@@ -7,6 +7,8 @@ sidebar:
 
 Written answers make you explain an idea in your own words, the best test of whether you understand it. Questie's AI grader scores each answer against the course's model answer and key points, and tells you exactly what you covered and what you missed.
 
+System design questions go further: on a [whiteboard challenge](/learn/whiteboard/) you draw the design next to your notes, question an AI interviewer and get a score for each part of the design.
+
 ## Answer
 
 Type in the box, or press the microphone to dictate (see below). Some questions show a timer. It is a soft limit: past zero it counts overtime and never cuts your answer off.
