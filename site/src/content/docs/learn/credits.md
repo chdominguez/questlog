@@ -15,8 +15,10 @@ Credits pay for the AI features. Everything else in Questie is free: every libra
 | Course from files, notes, a URL or a repo | 150 |
 | Course from web research, with citations | 200 |
 | Grade a written answer | 2 |
+| Grade a whiteboard design, with rubric scores | 7 |
 | Stronger answer + corrections (after a grade) | 3 |
 | Mock exam session | 20 |
+| Clarifying question to the AI interviewer | 1 |
 | Narrated lesson (once per lesson and voice) | 10 |
 
 The cost appears on the button itself, for example **Grade · 2** or **Build course · 150**. Spends of 100 credits or more ask first: **Spend 150 credits?** with your balance after.

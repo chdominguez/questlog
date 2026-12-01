@@ -97,7 +97,7 @@ export function gradingRoutes(deps: Deps): Hono<App> {
       const [min, max] = [board ? 0 : 1, input.board === undefined ? MAX_ANSWER : MAX_BOARD_ANSWER];
       if (!str(b.answer, max, min)) return err(c, 400, "invalid_request", {}, min ? `Answer must be 1 to ${max} characters` : `Notes must be at most ${max} characters`);
       const run = async () => c.json(await grade(input));
-      if (b.mockId === undefined) return charge(c, "grade", b.challengeId, run);
+      if (b.mockId === undefined) return charge(c, input.board === undefined ? "grade" : "board_grade", b.challengeId, run);
 
       const now = deps.now().toISOString();
       const db = c.env.DB, user = c.get("user");
