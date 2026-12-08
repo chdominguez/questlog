@@ -52,3 +52,8 @@ test("only unlocked levels count", () => {
 test("minimum pool sizes", () => {
   expect(MIN).toEqual({ quiz: 4, match: 3, order: 1, falling: 3 });
 });
+
+test("listening challenges stay out of games, which play no audio", () => {
+  const p = buildPool([level("l1", [{ id: "q", type: "quiz", prompt: "Q", audio: "/media/c/q.mp3", options: ["a", "b"], answer: 0 }])], open);
+  expect(p.quiz).toEqual([]);
+});
