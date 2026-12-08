@@ -28,13 +28,14 @@ export function resolve(c: CourseInput, base = ""): Course {
     b.kind === "figure" ? { ...b, art: art(b.art) }
     : b.kind === "md" ? { ...b, text: md(b.text) }
     : b.kind === "media" ? { ...b, src: mediaUrl(c.id, b.src, base), ...(b.poster && { poster: mediaUrl(c.id, b.poster, base) }) }
+    : b.kind === "practice" && b.challenge.audio ? { ...b, challenge: { ...b.challenge, audio: mediaUrl(c.id, b.challenge.audio, base) } }
     : b;
   const levels = mapOrder(c.levels.map((l) => ({
       ...l,
       id: Q(l.id),
       ...(l.art && { art: art(l.art) }),
       theory: l.theory.map((t) => ({ ...t, blocks: t.blocks.map(block) })),
-      challenges: l.challenges.map((ch) => ({ ...ch, id: Q(ch.id), prompt: md(ch.prompt), ...(ch.explain && { explain: md(ch.explain) }), ...(ch.type === "kata" && { kataId: Q(ch.kataId) }) }) as Challenge),
+      challenges: l.challenges.map((ch) => ({ ...ch, id: Q(ch.id), prompt: md(ch.prompt), ...(ch.explain && { explain: md(ch.explain) }), ...(ch.audio && { audio: mediaUrl(c.id, ch.audio, base) }), ...(ch.type === "kata" && { kataId: Q(ch.kataId) }) }) as Challenge),
     })));
   return { ...c, levels, katas: Object.fromEntries((c.katas ?? []).map((k) => [Q(k.id), { ...k, id: Q(k.id) }])) };
 }

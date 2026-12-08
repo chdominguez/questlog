@@ -25,7 +25,7 @@ export const sample = <T,>(xs: T[], n = xs.length, rand: () => number = Math.ran
 
 /** Game items from the challenges of a course's unlocked levels (map order, as in course.levels). */
 export function buildPool(levels: Level[], p: Pick<Progress, "levels" | "unlockAll">, rand: () => number = Math.random): Pool {
-  const chs = levels.filter((_, i) => isUnlocked(levels, i, p)).flatMap((l) => l.challenges);
+  const chs = levels.filter((_, i) => isUnlocked(levels, i, p)).flatMap((l) => l.challenges).filter((c) => !c.audio); // games don't play audio
   const cards = chs.filter((c): c is Of<"flashcard"> => c.type === "flashcard");
   const pool: Pool = { quiz: [], pairs: [], orders: [], typing: [] };
   const seen = new Set<string>(); // a left or right shown twice would make a match ambiguous

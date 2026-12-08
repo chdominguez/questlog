@@ -33,3 +33,19 @@ test("media blocks reject unsafe or mismatched refs and empty alt", () => {
   for (const b of bad) expect(ok({ kind: "media", ...b }).success, JSON.stringify(b)).toBe(false);
   for (const b of [{ type: "image", src: "media/x.GIF", alt: "a" }, { type: "audio", src: "media/x.m4a", alt: "a" }]) expect(ok({ kind: "media", ...b }).success).toBe(true);
 });
+
+test("challenge audio validates and resolves, also inside practice blocks", () => {
+  const listen = { id: "p", type: "quiz", prompt: "?", audio: "media/l1.mp3", options: ["a", "b"], answer: 0 };
+  const raw = course([{ kind: "practice", challenge: listen }]);
+  raw.levels[0].challenges[0] = { ...raw.levels[0].challenges[0], audio: "media/q.mp3" } as never;
+  const r = CourseSchema.safeParse(raw);
+  expect(r.success).toBe(true);
+  const c = resolve(r.data!);
+  expect(c.levels[0].challenges[0].audio).toBe("/media/m/q.mp3");
+  expect((c.levels[0].theory[0].blocks[0] as { challenge: { audio: string } }).challenge.audio).toBe("/media/m/l1.mp3");
+  for (const audio of ["media/x.png", "../x.mp3", "/media/x.mp3"]) {
+    const bad = course([]);
+    bad.levels[0].challenges[0] = { ...bad.levels[0].challenges[0], audio } as never;
+    expect(CourseSchema.safeParse(bad).success, audio).toBe(false);
+  }
+});
