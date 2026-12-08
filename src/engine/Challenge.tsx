@@ -412,6 +412,7 @@ export function ChallengeCard({ c, levelId, onNext, onResult, nextLabel = "Next"
         <ReportButton courseId={courseOf(c.id)} itemId={c.id} />
       </div>
       {c.type !== "written" && <Md className="qtext" text={c.prompt} />}
+      {c.audio && c.type !== "written" && <audio src={c.audio} controls />}
       {c.code && c.type !== "bug" && c.type !== "written" && <Snippet lang={c.code.lang} src={c.code.src} />}
       {body}
       {showFeedback && result && <Feedback c={c} result={result} xp={xp} />}

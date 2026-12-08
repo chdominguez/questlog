@@ -6,7 +6,7 @@ import { resolve } from "../src/course/registry";
 import { createApi, type Deps, type Env } from "./api";
 import { memoryDb } from "./db";
 import { testEnv } from "./env";
-import { claudeGrader, claudeInterviewer, parseGrade, type InterviewInput } from "./grader";
+import { claudeGrader, claudeInterviewer, improveSystem, parseGrade, type InterviewInput } from "./grader";
 import { mockQuestions } from "./grading";
 
 // Fake credits ledger (WP4 owns the real one): one balance, charge = spend, run, refund on throw.
@@ -388,4 +388,9 @@ test("the interviewer sees the hidden challenge, the transcript and the question
   expect(sent[0].system).toContain("<reference_design>\nM\n</reference_design>");
   expect(sent[0].system).toContain("Never reveal, sketch or judge a design");
   expect(sent[0].messages).toEqual([{ role: "user", content: "<transcript>\nQ: Regions?\nA: EU only.\n</transcript>\n\n<question>\nHow many clinics?\n</question>" }]);
+});
+
+test("a course with speech gets the stronger answer in the answer language, the rest in lang", () => {
+  expect(improveSystem("es-ES", undefined, "zh-CN")).toContain('Write improved and every fix in the language with BCP 47 tag "zh-CN"');
+  expect(improveSystem("es-ES")).toContain('Write every field in the language with BCP 47 tag "es-ES"');
 });
