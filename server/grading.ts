@@ -29,6 +29,7 @@ async function written(deps: Deps, c: Context<App>, id: string, answer: string, 
   if (graderChars(ch, course!.grader?.persona) > GRADER_MAX_CHARS) return 413; // stored before the PUT check, or a bundled course
   return {
     prompt: ch.prompt, model: ch.model, keyPoints: ch.keyPoints, answer, lang: course!.lang, persona: course!.grader?.persona,
+    ...(course!.speech && { answerLang: course!.speech }),
     ...(ch.board && { board: board ?? null }),
   };
 }

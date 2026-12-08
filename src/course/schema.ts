@@ -173,7 +173,7 @@ export const CourseSchema = z.object({
   id,
   title: z.string().min(1),
   lang: z.string().min(2).describe("BCP 47 language of the content, e.g. en, es-ES; used for grading, dictation and dates"),
-  speech: z.string().min(2).optional().describe("BCP 47 language for dictating written answers when it differs from lang, e.g. zh-CN in a Spanish-taught Chinese course"),
+  speech: z.string().min(2).optional().describe("BCP 47 language learners answer in when it differs from lang, e.g. zh-CN in a Spanish-taught Chinese course: used for dictation and for the stronger answer and fixes"),
   summary: z.string().optional().describe("One line shown on the home screen"),
   users: z.array(z.email()).optional().describe("Emails of the signed-in users who see this course; omit for everyone"),
   levels: z.array(LevelSchema).min(1),
