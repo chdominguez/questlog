@@ -81,7 +81,8 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const saved = useRef(false);
 
   const editing = phase === "edit";
-  const lang = courseById(courseOf(challenge.id))?.lang;
+  const course = courseById(courseOf(challenge.id));
+  const lang = course?.lang;
 
   const dict = useDictation((chunk) => {
     if (phaseRef.current !== "edit") return; // a final result can land after stop(), once grading started
@@ -91,7 +92,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     pendingCaret.current = caret.current;
     used.current.dictated = true;
     setText(textRef.current);
-  }, lang);
+  }, course?.speech ?? lang);
 
   useEffect(() => {
     let live = true;
@@ -262,6 +263,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const prompt = (
     <div className="wa-prompt">
       <Md text={challenge.prompt} />
+      {challenge.audio && <audio src={challenge.audio} controls />}
       {challenge.seconds ? (
         <span className={`wa-timer${left <= 10 ? " wa-timer-low" : ""}`} role="timer" aria-label={left < 0 ? "Overtime" : "Time left"}>{left < 0 ? `+${mmss(-left)}` : mmss(left)}</span>
       ) : null}

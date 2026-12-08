@@ -17,6 +17,7 @@ The JSON Schema cannot express the cross-field checks listed under "Cross-checks
 | `id` | id | Folder name. Never change after publishing. |
 | `title` | string | |
 | `lang` | string ≥2 | BCP 47: `en`, `es-ES`. Used for grading, dictation, dates. |
+| `speech` | string ≥2? | BCP 47 language learners answer in when it differs from `lang` (e.g. `zh-CN` in a Spanish-taught Chinese course): dictation listens in it and the stronger answer and fixes come back in it; grading feedback stays in `lang`. |
 | `summary` | string? | One line on the home screen. |
 | `levels` | Level[] ≥1 | |
 | `katas` | Kata[]? | Referenced by kata challenges. |
@@ -66,7 +67,7 @@ The JSON Schema cannot express the cross-field checks listed under "Cross-checks
 
 ## Challenge (by `type`)
 
-Common fields: `id` (unique across the **course**), `prompt` (md), `explain?` (md, shown after answering), `code?: { lang, src }` (snippet with the prompt; not shown for `bug` and `written`).
+Common fields: `id` (unique across the **course**), `prompt` (md), `explain?` (md, shown after answering), `code?: { lang, src }` (snippet with the prompt; not shown for `bug` and `written`), `audio?: media/<file>` (audio ref played with the prompt, e.g. a listening item; such challenges are left out of the arcade games).
 
 | type | Fields | XP | Wrong costs a life |
 |---|---|---|---|
