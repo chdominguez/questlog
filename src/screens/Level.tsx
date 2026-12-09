@@ -19,13 +19,14 @@ import { Narration } from "../narration/Narration";
 import { seedTheoryCard, useTheoryCard } from "../narration/card";
 import { plainText } from "../../shared/narration";
 import "./screens.css";
+import { t } from "../i18n";
 
 type Phase = "choose" | "theory" | "play" | "result" | "fail";
 interface Outcome { stars: number; xp: number; rankUp: number | null }
 
 export function Stars({ n, big = false }: { n: number; big?: boolean }) {
   return (
-    <span className={big ? "stars big" : "stars"} role="img" aria-label={`${n} of 3 stars`}>
+    <span className={big ? "stars big" : "stars"} role="img" aria-label={t.screens.level.stars(n)}>
       {[0, 1, 2].map((i) => <span key={i} className={i < n ? "on" : "off"} style={{ animationDelay: `${0.2 + i * 0.12}s` }}><Star weight="fill" aria-hidden /></span>)}
     </span>
   );
@@ -33,7 +34,7 @@ export function Stars({ n, big = false }: { n: number; big?: boolean }) {
 
 export function Lives({ n }: { n: number }) {
   return (
-    <span className="lives" role="img" aria-label={`${n} lives`}>
+    <span className="lives" role="img" aria-label={t.screens.level.lives(n)}>
       {Array.from({ length: MAX_LIVES }, (_, i) => <i key={i} className={i < n ? "" : "lost"} />)}
     </span>
   );
@@ -54,7 +55,7 @@ function Track({ res, i, onJump }: { res: Res; i: number; onJump: (k: number) =>
       <ol className="stops">
         {res.map((r, k) => (
           <li key={k}>
-            <button type="button" className={`${markOf(r) ?? ""}${k === i ? " on" : ""}`} aria-label={`Challenge ${k + 1}`}
+            <button type="button" className={`${markOf(r) ?? ""}${k === i ? " on" : ""}`} aria-label={t.screens.level.challengeN(k + 1)}
               aria-current={k === i ? "step" : undefined} disabled={r !== null} onClick={() => onJump(k)}>
               {r !== null && (markOf(r) === "ok" ? <Check weight="bold" aria-hidden /> : <X weight="bold" aria-hidden />)}
             </button>
@@ -107,8 +108,8 @@ function LevelRun({ course, id }: { course: Course; id: string }) {
       <>
         <Hud />
         <section className="screen-in empty">
-          <h1>{locked ? "Level locked" : "Level not found"}</h1>
-          <a className="btn" href={href.map(course.id)}>Map</a>
+          <h1>{locked ? t.screens.level.locked : t.screens.level.notFound}</h1>
+          <a className="btn" href={href.map(course.id)}>{t.screens.mapLabel}</a>
         </section>
       </>
     );
@@ -154,8 +155,8 @@ function LevelRun({ course, id }: { course: Course; id: string }) {
       <section className="level">
         <div className="level-head">
           {inside
-            ? <button type="button" className="back" aria-label="Back" onClick={() => { play("click"); setPhase("choose"); }}><ArrowLeft aria-hidden /></button>
-            : <a className="back" href={href.map(course.id)} aria-label="Map"><ArrowLeft aria-hidden /></a>}
+            ? <button type="button" className="back" aria-label={t.common.back} onClick={() => { play("click"); setPhase("choose"); }}><ArrowLeft aria-hidden /></button>
+            : <a className="back" href={href.map(course.id)} aria-label={t.screens.mapLabel}><ArrowLeft aria-hidden /></a>}
           <h1>{level.title}</h1>
           {phase === "play" && <Lives n={lives} />}
           {phase !== "choose" && <Guide />}
@@ -174,25 +175,25 @@ function LevelRun({ course, id }: { course: Course; id: string }) {
           <div className="screen-in" key={`${level.challenges[i].id}`}>
             <div className="runbar">
               <Track res={res} i={i} onJump={jump} />
-              <Jump label="Challenges" className="count-label" items={challengeItems(level.challenges, res, progress.cleared)} current={i} onPick={jump}>
+              <Jump label={t.screens.level.challenges} className="count-label" items={challengeItems(level.challenges, res, progress.cleared)} current={i} onPick={jump}>
                 {i + 1}/{total}
               </Jump>
             </div>
             <ChallengeCard c={level.challenges[i]} levelId={level.id} onNext={next}
               onResult={(r) => setRes((xs) => xs.map((x, k) => (k === i ? r : x)))}
-              nextLabel={lives <= 0 ? "Continue" : left < 0 ? "See result" : "Next"} />
+              nextLabel={lives <= 0 ? t.screens.level.continue : left < 0 ? t.screens.level.seeResult : t.screens.next} />
           </div>
         )}
 
         {phase === "result" && out && (
           <div className="result screen-in">
-            <h2>{level.boss ? "Final level cleared" : "Level cleared"}</h2>
+            <h2>{level.boss ? t.screens.level.finalCleared : t.screens.level.cleared}</h2>
             <Stars n={out.stars} big />
             <div className="gain">+{out.xp} XP</div>
             <div className="row center">
-              {out.stars < 3 && <button type="button" className="btn ghost" onClick={() => restart("play")}>Retry</button>}
-              <a className={nextLevel ? "btn ghost" : "btn"} href={href.map(course.id)}>Map</a>
-              {nextLevel && <button type="button" className="btn" autoFocus onClick={() => go(href.level(course.id, nextLevel.id))}>Next level</button>}
+              {out.stars < 3 && <button type="button" className="btn ghost" onClick={() => restart("play")}>{t.common.retry}</button>}
+              <a className={nextLevel ? "btn ghost" : "btn"} href={href.map(course.id)}>{t.screens.mapLabel}</a>
+              {nextLevel && <button type="button" className="btn" autoFocus onClick={() => go(href.level(course.id, nextLevel.id))}>{t.screens.level.nextLevel}</button>}
             </div>
           </div>
         )}
@@ -200,10 +201,10 @@ function LevelRun({ course, id }: { course: Course; id: string }) {
         {phase === "fail" && (
           <div className="result fail screen-in">
             <Lives n={0} />
-            <h2>Out of lives</h2>
+            <h2>{t.screens.level.outOfLives}</h2>
             <div className="row center">
-              {level.theory.length > 0 && <button type="button" className="btn ghost" onClick={() => restart("theory")}>Review theory</button>}
-              <button type="button" className="btn" autoFocus onClick={() => restart("play")}>Retry</button>
+              {level.theory.length > 0 && <button type="button" className="btn ghost" onClick={() => restart("theory")}>{t.screens.level.reviewTheory}</button>}
+              <button type="button" className="btn" autoFocus onClick={() => restart("play")}>{t.common.retry}</button>
             </div>
           </div>
         )}
@@ -212,8 +213,6 @@ function LevelRun({ course, id }: { course: Course; id: string }) {
     </>
   );
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Level start: Questie's nudge, then Theory, Challenge and this level's own Arcade with progress; the suggested next step is highlighted. */
 function QuestBoard({ course, level, res, onTheory, onPlay }: { course: Course; level: Level; res: Res; onTheory: (k?: number) => void; onPlay: (k?: number) => void }) {
@@ -228,10 +227,10 @@ function QuestBoard({ course, level, res, onTheory, onPlay }: { course: Course; 
   const plays = games.reduce((n, g) => n + (p.plays[gameKey(level.id, g.id)] ?? 0), 0);
   const next = hasTheory && !read ? "theory" : !done || !games.length ? "play" : "arcade";
   const [tip, mood]: [string, Mood] =
-    next === "theory" ? ["Start with the theory.", "think"]
-    : !done ? [hasTheory ? "You read it. Now clear it." : "Three lives. Clear it.", "idle"]
-    : stars < 3 ? [`${plural(stars, "star")}. Go for 3.`, "happy"]
-    : [takeaway ?? "Perfect clear. Beat your arcade best.", "cheer"];
+    next === "theory" ? [t.screens.level.tipTheory, "think"]
+    : !done ? [hasTheory ? t.screens.level.tipRead : t.screens.level.tipClear, "idle"]
+    : stars < 3 ? [t.screens.level.tipStars(stars), "happy"]
+    : [takeaway ?? t.screens.level.tipPerfect, "cheer"];
   const row = (step: string) => `quest-row${next === step ? " next" : ""}`;
 
   return (
@@ -245,33 +244,33 @@ function QuestBoard({ course, level, res, onTheory, onPlay }: { course: Course; 
           <li className="quest-split">
             <button type="button" className={row("theory")} onClick={() => onTheory()} autoFocus={next === "theory"}>
               <BookOpen weight="duotone" className="quest-icon" aria-hidden />
-              <b>Theory</b>
+              <b>{t.screens.level.theory}</b>
               <span className="quest-stats">
-                <span>{!read && seen > 0 ? `${seen}/${level.theory.length} cards` : plural(level.theory.length, "card")}</span>
-                {read && <span className="quest-ok"><Check weight="bold" aria-hidden />Read</span>}
+                <span>{!read && seen > 0 ? t.screens.level.cardsSeen(seen, level.theory.length) : t.screens.level.card(level.theory.length)}</span>
+                {read && <span className="quest-ok"><Check weight="bold" aria-hidden />{t.screens.level.read}</span>}
               </span>
               <CaretRight className="quest-go" aria-hidden />
             </button>
-            <Jump label="Cards" className="quest-more" items={level.theory.map((c, k) => ({ label: c.title, mark: read || p.seen.includes(`${level.id}#${k}`) ? "ok" : null }))} onPick={onTheory} />
+            <Jump label={t.screens.level.cards} className="quest-more" items={level.theory.map((c, k) => ({ label: c.title, mark: read || p.seen.includes(`${level.id}#${k}`) ? "ok" : null }))} onPick={onTheory} />
           </li>
         )}
         <li className="quest-split">
           <button type="button" className={row("play")} onClick={() => onPlay()} autoFocus={next === "play"}>
             <Sword weight="duotone" className="quest-icon" aria-hidden />
-            <b>Challenge</b>
+            <b>{t.screens.level.challenge}</b>
             <span className="quest-stats">
               <Stars n={stars} />
-              <span>{cleared}/{level.challenges.length} cleared</span>
+              <span>{t.screens.level.clearedOf(cleared, level.challenges.length)}</span>
             </span>
             <CaretRight className="quest-go" aria-hidden />
           </button>
-          {level.challenges.length > 1 && <Jump label="Challenges" className="quest-more" items={challengeItems(level.challenges, res, p.cleared)} onPick={onPlay} />}
+          {level.challenges.length > 1 && <Jump label={t.screens.level.challenges} className="quest-more" items={challengeItems(level.challenges, res, p.cleared)} onPick={onPlay} />}
         </li>
         {games.length > 0 && (
           <li className={row("arcade")}>
             <GameController weight="duotone" className="quest-icon" aria-hidden />
-            <b>Arcade</b>
-            <span className="quest-stats"><span>{plural(plays, "play")}</span></span>
+            <b>{t.screens.level.arcade}</b>
+            <span className="quest-stats"><span>{t.screens.level.play(plays)}</span></span>
             <ul className="quest-games">
               {games.map((g, k) => {
                 const best = p.best[gameKey(level.id, g.id)];
@@ -280,7 +279,7 @@ function QuestBoard({ course, level, res, onTheory, onPlay }: { course: Course; 
                     <a className="quest-game" href={href.game(course.id, g.id, level.id)} onClick={() => play("click")} autoFocus={next === "arcade" && k === 0}>
                       <g.Icon weight="duotone" aria-hidden />
                       <span>{g.name}</span>
-                      {best !== undefined && <span className="arcade-best">Best {fmt(g, best)}</span>}
+                      {best !== undefined && <span className="arcade-best">{t.screens.level.best(fmt(g, best))}</span>}
                     </a>
                   </li>
                 );

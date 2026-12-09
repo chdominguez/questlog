@@ -5,6 +5,7 @@ import "@excalidraw/excalidraw/index.css";
 import { CornersIn, CornersOut } from "@phosphor-icons/react";
 import type { BoardShot } from "../../shared/api-types";
 import { API_BASE } from "../platform";
+import { t } from "../i18n";
 import { isDark, onTheme } from "../ui/theme";
 import { fitImage, live, loadDraft, saveDraft, type Draft, type Elements } from "./boardScene";
 
@@ -80,7 +81,7 @@ export default function Board({ initial, draft, readOnly = false, onChange }: {
         aiEnabled={false}
         onChange={change}
         renderTopRightUI={() => (
-          <Button onSelect={() => setFull(!full)} selected={full} aria-label="Full screen" aria-pressed={full}>
+          <Button onSelect={() => setFull(!full)} selected={full} aria-label={t.answers.fullScreen} aria-pressed={full}>
             {full ? <CornersIn aria-hidden /> : <CornersOut aria-hidden />}
           </Button>
         )}

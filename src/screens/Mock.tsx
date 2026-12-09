@@ -15,6 +15,7 @@ import { average, mmss } from "../answers/text";
 import { Hud } from "../engine/Hud";
 import "../answers/answers.css";
 import "./screens.css";
+import { t } from "../i18n";
 
 export function MockScreen({ course }: { course: Course }) {
   const seconds = course.mock?.seconds ?? 30 * 60;
@@ -71,35 +72,35 @@ export function MockScreen({ course }: { course: Course }) {
     <Hud />
     <div className="scr">
       <div className="scr-head">
-        <a className="back" href={href.map(course.id)} aria-label="Map"><ArrowLeft aria-hidden /></a>
-        <h1>{course.mock?.title ?? "Exam"}</h1>
-        {phase === "run" && <span className={`mock-clock${left <= 60 ? " low" : ""}`} role="timer" aria-label="Time left">{mmss(left)}</span>}
+        <a className="back" href={href.map(course.id)} aria-label={t.screens.mapLabel}><ArrowLeft aria-hidden /></a>
+        <h1>{course.mock?.title ?? t.screens.mock.exam}</h1>
+        {phase === "run" && <span className={`mock-clock${left <= 60 ? " low" : ""}`} role="timer" aria-label={t.screens.mock.timeLeft}>{mmss(left)}</span>}
       </div>
 
       {phase === "intro" && (
-        !ai ? <p className="scr-empty">No grader</p> : questions.length ? (
+        !ai ? <p className="scr-empty">{t.screens.mock.noGrader}</p> : questions.length ? (
           <div className="mock-bar">
-            <span>{questions.length} {questions.length === 1 ? "question" : "questions"} · {mmss(seconds)}</span>
+            <span>{t.screens.mock.questions(questions.length, mmss(seconds))}</span>
             {isDemo
-              ? <button type="button" className="btn" onClick={start}>Start</button>
-              : <CostButton action="mock" label="Start" busy={starting} busyLabel="Starting…" onPress={start} />}
+              ? <button type="button" className="btn" onClick={start}>{t.screens.mock.start}</button>
+              : <CostButton action="mock" label={t.screens.mock.start} busy={starting} busyLabel={t.screens.mock.starting} onPress={start} />}
           </div>
-        ) : <p className="scr-empty">No questions</p>
+        ) : <p className="scr-empty">{t.screens.mock.noQuestions}</p>
       )}
       {phase === "failed" && (
         <div className="mock-bar">
-          <span className="wa-error" role="alert">Exam failed{me?.credits ? ` · ${me.credits.costs.mock} credits refunded` : ""}</span>
-          <CostButton action="mock" label="Try again" busy={starting} busyLabel="Starting…" onPress={start} />
+          <span className="wa-error" role="alert">{t.screens.mock.failed(me?.credits ? me.credits.costs.mock : undefined)}</span>
+          <CostButton action="mock" label={t.screens.mock.tryAgain} busy={starting} busyLabel={t.screens.mock.starting} onPress={start} />
         </div>
       )}
-      {failed && <p className="wa-error" role="alert">Couldn't start exam</p>}
+      {failed && <p className="wa-error" role="alert">{t.screens.mock.couldntStart}</p>}
 
       {phase === "run" && q && (
         <>
           <div className="mock-bar">
             <span>{i + 1} / {questions.length}</span>
             <button type="button" className={scores[i] === undefined ? "btn ghost" : "btn"} onClick={next}>
-              {i + 1 < questions.length ? "Next" : "Finish"}
+              {i + 1 < questions.length ? t.screens.next : t.screens.finish}
             </button>
           </div>
           <WrittenAnswer
@@ -118,7 +119,7 @@ export function MockScreen({ course }: { course: Course }) {
         <>
           <div className="mock-avg">
             {avg !== null ? <ScoreRing score={avg} size={88} /> : null}
-            <span>{answered.length} / {questions.length} answered</span>
+            <span>{t.screens.mock.answered(answered.length, questions.length)}</span>
           </div>
           <ol className="mock-sum">
             {questions.map((x, k) => (
@@ -129,7 +130,7 @@ export function MockScreen({ course }: { course: Course }) {
             ))}
           </ol>
           <div className="wa-actions">
-            <a className="btn" href={href.answers(course.id)}>Answers</a>
+            <a className="btn" href={href.answers(course.id)}>{t.screens.answers.title}</a>
           </div>
         </>
       )}

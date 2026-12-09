@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useSession } from "../auth/session";
+import { t } from "../i18n";
 import { num } from "./format";
 import { openTopUp } from "./topup";
 import "./billing.css";
@@ -24,9 +25,9 @@ export function LowBalance() {
   const seen = () => { try { localStorage.setItem(KEY, period); } catch { /* storage off */ } setShow(false); };
   return (
     <div className="card low-balance" role="status">
-      <span>{num(c.total)} credits left</span>
-      <button type="button" className="btn ghost" onClick={() => { seen(); openTopUp(); }}>Top up</button>
-      <button type="button" className="iconbtn" aria-label="Dismiss" onClick={seen}><X aria-hidden /></button>
+      <span>{t.billing.creditsLeft(num(c.total))}</span>
+      <button type="button" className="btn ghost" onClick={() => { seen(); openTopUp(); }}>{t.billing.topUp}</button>
+      <button type="button" className="iconbtn" aria-label={t.billing.dismiss} onClick={seen}><X aria-hidden /></button>
     </div>
   );
 }

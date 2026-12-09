@@ -8,6 +8,7 @@ import { setToken } from "./token";
 import { Field } from "./parts";
 import { attempt, authMessage, flash } from "./messages";
 import "./auth.css";
+import { t } from "../i18n";
 
 const COMMIT = import.meta.env?.VITE_COMMIT ?? "dev";
 const STORE = { app_store: "App Store", play_store: "Google Play" } as const;
@@ -28,20 +29,20 @@ export function AccountSection() {
   async function createToken() {
     setError("");
     const r = await attempt(async () => (await getAuthClient()).apiKey.create({ name: "mcp" }));
-    if (r.error !== false || !r.data) return setError("Couldn't create token");
+    if (r.error !== false || !r.data) return setError(t.auth.couldntCreateToken);
     setTokenText((r.data as { key: string }).key);
   }
 
   return (
     <section className="account">
-      <h2>Account</h2>
-      <button type="button" className="btn ghost" disabled={busy} onClick={() => void out()}>Sign out</button>
+      <h2>{t.auth.account}</h2>
+      <button type="button" className="btn ghost" disabled={busy} onClick={() => void out()}>{t.auth.signOut}</button>
       {token
-        ? <Field label="MCP token" value={token} readOnly onFocus={(e) => e.currentTarget.select()} />
-        : <button type="button" className="btn quiet" onClick={() => void createToken()}>Create MCP token</button>}
+        ? <Field label={t.auth.mcpToken} value={token} readOnly onFocus={(e) => e.currentTarget.select()} />
+        : <button type="button" className="btn quiet" onClick={() => void createToken()}>{t.auth.createMcpToken}</button>}
       {error && <p className="auth-err" role="alert">{error}</p>}
-      <button type="button" className="btn quiet danger" onClick={() => setDeleting(true)}>Delete account</button>
-      <a href={`https://github.com/${REPO}${COMMIT === "dev" ? "" : `/tree/${COMMIT}`}`}>Source code</a>
+      <button type="button" className="btn quiet danger" onClick={() => setDeleting(true)}>{t.auth.deleteAccount}</button>
+      <a href={`https://github.com/${REPO}${COMMIT === "dev" ? "" : `/tree/${COMMIT}`}`}>{t.auth.sourceCode}</a>
       {deleting && <DeleteDialog onClose={() => setDeleting(false)} />}
     </section>
   );
@@ -83,14 +84,14 @@ function DeleteDialog({ onClose }: { onClose(): void }) {
     const r = await attempt(async () => (await getAuthClient()).deleteUser({}));
     if (r.error !== false) {
       setBusy(false);
-      return setError(r.error?.code === "SESSION_EXPIRED" ? authMessage(r.error, "") : "Couldn't delete account");
+      return setError(r.error?.code === "SESSION_EXPIRED" ? authMessage(r.error, "") : t.auth.couldntDeleteAccount);
     }
     wipeLocal();
     try { localStorage.removeItem("ql.user"); } catch { /* storage off */ }
     await setToken(null);
     if (isNative) await import("../native/purchases").then((p) => p.logOut()).catch(() => {});
     markSignedOut();
-    flash("Account deleted");
+    flash(t.auth.accountDeleted);
     go(href.signin());
   }
 
@@ -103,16 +104,16 @@ function DeleteDialog({ onClose }: { onClose(): void }) {
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-body">
       <div ref={box} className="card account-dialog">
-        <h2 id="del-title">Delete account?</h2>
-        <p id="del-body">Progress, courses, answers, notes and credits are deleted. This can't be undone.</p>
-        {active && sub.provider === "stripe" && <p>Your plan is canceled now.</p>}
-        {store && <p>Cancel your {store} subscription first.</p>}
-        {store && isNative && <button type="button" className="btn quiet" onClick={() => void manage()}>Manage</button>}
-        <Field label="Type your email" type="email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <h2 id="del-title">{t.auth.deleteTitle}</h2>
+        <p id="del-body">{t.auth.deleteBody}</p>
+        {active && sub.provider === "stripe" && <p>{t.auth.planCanceled}</p>}
+        {store && <p>{t.auth.cancelStore(store)}</p>}
+        {store && isNative && <button type="button" className="btn quiet" onClick={() => void manage()}>{t.auth.manage}</button>}
+        <Field label={t.auth.typeEmail} type="email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
         {error && <p className="auth-err" role="alert">{error}</p>}
         <div className="wa-actions">
-          <button ref={cancel} type="button" className="btn ghost" disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="button" className="btn danger-btn" disabled={!match || busy} onClick={() => void remove()}>{busy ? "Deleting…" : "Delete account"}</button>
+          <button ref={cancel} type="button" className="btn ghost" disabled={busy} onClick={onClose}>{t.common.cancel}</button>
+          <button type="button" className="btn danger-btn" disabled={!match || busy} onClick={() => void remove()}>{busy ? t.auth.deleting : t.auth.deleteAccount}</button>
         </div>
       </div>
     </div>

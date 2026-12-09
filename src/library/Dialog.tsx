@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "@phosphor-icons/react";
 import "./library.css";
+import { t } from "../i18n";
 
 /** Modal on the native <dialog>: focus trap, Escape and backdrop handled by the browser. */
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -12,7 +13,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="lib-dialog-head">
         <h2 id={id}>{title}</h2>
-        <button type="button" className="iconbtn" aria-label="Close" onClick={onClose}><X aria-hidden /></button>
+        <button type="button" className="iconbtn" aria-label={t.common.close} onClick={onClose}><X aria-hidden /></button>
       </div>
       {children}
     </dialog>

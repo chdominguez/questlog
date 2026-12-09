@@ -8,6 +8,7 @@ import { Hud } from "../engine/Hud";
 import { Sources } from "../engine/Sources";
 import "../answers/answers.css";
 import "./screens.css";
+import { t } from "../i18n";
 
 export function MaterialsScreen({ course }: { course: Course }) {
   const media = useMemo(() => new Map(mediaByLevel(course).map((g) => [g.level.id, g.items])), [course]);
@@ -23,9 +24,9 @@ export function MaterialsScreen({ course }: { course: Course }) {
     <div className="scr">
       <div className="scr-head">
         <a className="back" href={href.map(course.id)} aria-label={course.title}><ArrowLeft aria-hidden /></a>
-        <h1>Materials</h1>
+        <h1>{t.screens.materials.title}</h1>
       </div>
-      {groups.length === 0 && <p className="scr-empty">No media</p>}
+      {groups.length === 0 && <p className="scr-empty">{t.screens.materials.noMedia}</p>}
       {groups.map(({ level, items, sources }) => (
         <section key={level.id} className="ans-level">
           <h2>{level.title}</h2>

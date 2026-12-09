@@ -1,0 +1,16 @@
+export const games = {
+  quiz: "Speed Quiz",
+  match: "Match Race",
+  order: "Order Rush",
+  falling: "Falling",
+  arcade: "Arcade",
+  best: (v: string) => `Best ${v}`,
+  locked: "Locked",
+  go: "Go",
+  newBest: "New best",
+  playAgain: "Play again",
+  lives: (n: number) => `${n} lives`,
+  answer: "Answer",
+  timesUp: "Time's up",
+  enter: "Enter",
+};

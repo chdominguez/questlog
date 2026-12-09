@@ -1,20 +1,22 @@
+import { t } from "../i18n";
+
 /** A Better Auth client error, or null when the request never reached the server. */
 export type AuthError = { code?: string; status?: number } | null;
 
 /** One-line message for a failed auth call (UX 2); `fallback` when nothing more specific fits. */
 export function authMessage(e: AuthError, fallback: string): string {
-  if (!e || !e.status) return "Couldn't connect";
-  if (e.status === 429) return "Too many attempts. Wait a minute.";
+  if (!e || !e.status) return t.auth.couldntConnect;
+  if (e.status === 429) return t.auth.tooManyAttempts;
   switch (e.code) {
-    case "INVALID_EMAIL_OR_PASSWORD": return "Wrong email or password";
-    case "EMAIL_NOT_VERIFIED": return "Email not verified";
+    case "INVALID_EMAIL_OR_PASSWORD": return t.auth.wrongCredentials;
+    case "EMAIL_NOT_VERIFIED": return t.auth.emailNotVerified;
     case "USER_ALREADY_EXISTS":
-    case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": return "Email already registered";
-    case "PASSWORD_TOO_SHORT": return "Password needs 8+ characters";
-    case "INVALID_EMAIL": return "Enter a valid email";
+    case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": return t.auth.emailTaken;
+    case "PASSWORD_TOO_SHORT": return t.auth.passwordShort;
+    case "INVALID_EMAIL": return t.auth.enterValidEmail;
     case "INVALID_TOKEN":
-    case "TOKEN_EXPIRED": return "Link expired";
-    case "SESSION_EXPIRED": return "Sign in again first";
+    case "TOKEN_EXPIRED": return t.auth.linkExpired;
+    case "SESSION_EXPIRED": return t.auth.signInAgain;
     default: return fallback;
   }
 }

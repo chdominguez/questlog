@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PLAN } from "../../shared/pricing";
 import { isDemo, isNative } from "../platform";
 import { loadMe, useSession } from "../auth/session";
+import { t } from "../i18n";
 import { href } from "../ui/route";
 import { portal } from "./api";
 import { day, num, price, live } from "./format";
@@ -34,28 +35,28 @@ export function ProfileBilling() {
   return (
     <>
       <section className="profile-billing">
-        <h2>Plan</h2>
-        {!s && <><p>Free</p><a className="btn" href={href.plans()}>Subscribe</a></>}
+        <h2>{t.billing.planTitle}</h2>
+        {!s && <><p>{t.common.free}</p><a className="btn" href={href.plans()}>{t.billing.subscribe}</a></>}
         {s && (store
           ? <p>Questie · {s.store ? STORE[s.store] : "App Store"}</p>
-          : <p>Questie{!isNative && ` · ${price(PLAN.priceCents)} / month`}</p>)}
-        {s?.status === "past_due" && <p><span className="pill pill-bad">Payment failed</span></p>}
+          : <p>Questie{!isNative && ` · ${t.billing.perMonth(price(PLAN.priceCents))}`}</p>)}
+        {s?.status === "past_due" && <p><span className="pill pill-bad">{t.billing.paymentFailed}</span></p>}
         {s?.status === "active" && s.periodEnd && (s.cancelAtPeriodEnd
-          ? <p><span className="pill pill-mid">Ends {day(s.periodEnd)}</span></p>
-          : <p>Renews {day(s.periodEnd)}</p>)}
+          ? <p><span className="pill pill-mid">{t.billing.endsOn(day(s.periodEnd))}</span></p>
+          : <p>{t.billing.renews(day(s.periodEnd))}</p>)}
         {canManage && (
           <button type="button" className="btn ghost" disabled={busy} onClick={manage}>
-            {busy ? "Opening…" : s.status === "past_due" && !store ? "Update payment" : "Manage"}
+            {busy ? t.billing.opening : s.status === "past_due" && !store ? t.billing.updatePayment : t.billing.manage}
           </button>
         )}
-        {failed && <p className="wa-notice" role="alert">Couldn't open billing</p>}
+        {failed && <p className="wa-notice" role="alert">{t.billing.billingFailed}</p>}
       </section>
       <section className="profile-billing">
-        <h2>Credits</h2>
-        <p>{num(c.total)}{(c.plan > 0 || c.planExpiresAt) && ` · ${num(c.plan)} plan · ${num(c.topup)} top-up`}</p>
+        <h2>{t.billing.creditsTitle}</h2>
+        <p>{num(c.total)}{(c.plan > 0 || c.planExpiresAt) && ` · ${t.billing.breakdown(num(c.plan), num(c.topup))}`}</p>
         <div className="row">
-          <button type="button" className="btn" onClick={() => openTopUp()}>Top up</button>
-          <a className="btn ghost" href={href.credits()}>History</a>
+          <button type="button" className="btn" onClick={() => openTopUp()}>{t.billing.topUp}</button>
+          <a className="btn ghost" href={href.credits()}>{t.billing.history}</a>
         </div>
       </section>
     </>

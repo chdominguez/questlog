@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Action } from "../../shared/api-types";
+import { t } from "../i18n";
 import { isDemo } from "../platform";
 import { useSession } from "../auth/session";
 import { Confirm } from "./Dialog";
@@ -33,11 +34,11 @@ export function CostButton({ action, label, free, busy, busyLabel, disabled, cla
     <>
       <button type="button" className={className} disabled={disabled || busy} aria-busy={busy || undefined} aria-keyshortcuts={keyshortcuts} onClick={press}>
         {busy && busyLabel ? busyLabel : (
-          <>{label}{text && <> <span aria-hidden="true">·</span> {text}{text !== "Free" && <span className="sr"> {cost === 1 ? "credit" : "credits"}</span>}</>}</>
+          <>{label}{text && <> <span aria-hidden="true">·</span> {text}{!free && <span className="sr"> {t.billing.creditWord(cost)}</span>}</>}</>
         )}
       </button>
       {asking && credits && (
-        <Confirm title={`Spend ${num(cost)} credits?`} line={`Balance after: ${num(credits.total - cost)}`} action={label}
+        <Confirm title={t.billing.spendTitle(num(cost))} line={t.billing.balanceAfter(num(credits.total - cost))} action={label}
           onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); onPress(); }} />
       )}
     </>

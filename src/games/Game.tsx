@@ -8,6 +8,7 @@ import { burst } from "../engine/Celebrate";
 import { Hud } from "../engine/Hud";
 import { dispatch, getProgress } from "../engine/store";
 import { NotFound } from "../screens/NotFound";
+import { t } from "../i18n";
 import { href } from "../ui/route";
 import { buildPool, MIN, type Pool } from "./pool";
 import { secs } from "./shell";
@@ -22,10 +23,10 @@ export interface PlayProps { pool: Pool; onEnd: (value: number) => void }
 interface GameDef { id: string; name: string; Icon: typeof Lightning; size: (p: Pool) => number; min: number; lower?: boolean; Play: ComponentType<PlayProps> }
 
 export const GAMES: GameDef[] = [
-  { id: "quiz", name: "Speed Quiz", Icon: Lightning, size: (p) => p.quiz.length, min: MIN.quiz, Play: SpeedQuiz },
-  { id: "match", name: "Match Race", Icon: SquaresFour, size: (p) => p.pairs.length, min: MIN.match, lower: true, Play: MatchRace },
-  { id: "order", name: "Order Rush", Icon: ListNumbers, size: (p) => p.orders.length, min: MIN.order, lower: true, Play: OrderRush },
-  { id: "falling", name: "Falling", Icon: Keyboard, size: (p) => p.typing.length, min: MIN.falling, Play: Falling },
+  { id: "quiz", name: t.games.quiz, Icon: Lightning, size: (p) => p.quiz.length, min: MIN.quiz, Play: SpeedQuiz },
+  { id: "match", name: t.games.match, Icon: SquaresFour, size: (p) => p.pairs.length, min: MIN.match, lower: true, Play: MatchRace },
+  { id: "order", name: t.games.order, Icon: ListNumbers, size: (p) => p.orders.length, min: MIN.order, lower: true, Play: OrderRush },
+  { id: "falling", name: t.games.falling, Icon: Keyboard, size: (p) => p.typing.length, min: MIN.falling, Play: Falling },
 ];
 
 export const fmt = (g: GameDef, v: number) => (g.lower ? secs(v) : String(v));
@@ -46,7 +47,7 @@ export function GameScreen({ course, game, level }: { course: Course; game: stri
   const pool = useMemo(() => (lv ? levelPool(lv) : buildPool(course.levels, getProgress())), [course, lv, round]);
   if (!g || (level && !lv)) return <NotFound />;
   const ready = g.size(pool) >= g.min;
-  const exit = lv ? { to: href.level(course.id, lv.id), label: "Back" } : { to: href.arcade(course.id), label: "Arcade" };
+  const exit = lv ? { to: href.level(course.id, lv.id), label: t.common.back } : { to: href.arcade(course.id), label: t.games.arcade };
 
   return (
     <>
@@ -74,7 +75,7 @@ function Countdown({ onDone }: { onDone: () => void }) {
     const t = setTimeout(() => (n ? setN(n - 1) : onDone()), n ? 700 : 450);
     return () => clearTimeout(t);
   }, [n]);
-  return <div key={n} className="game-count" role="timer" aria-live="assertive">{n || "Go"}</div>;
+  return <div key={n} className="game-count" role="timer" aria-live="assertive">{n || t.games.go}</div>;
 }
 
 function End({ g, owner, exit, value, onAgain }: { g: GameDef; owner: string; exit: { to: string; label: string }; value: number; onAgain: () => void }) {
@@ -92,10 +93,10 @@ function End({ g, owner, exit, value, onAgain }: { g: GameDef; owner: string; ex
     <div className="game-end">
       <div className="game-end-value">{fmt(g, value)}</div>
       {isNew
-        ? <div className="game-new"><Trophy weight="duotone" aria-hidden="true" />New best</div>
-        : prev !== undefined && <div className="game-best">Best {fmt(g, prev)}</div>}
+        ? <div className="game-new"><Trophy weight="duotone" aria-hidden="true" />{t.games.newBest}</div>
+        : prev !== undefined && <div className="game-best">{t.games.best(fmt(g, prev))}</div>}
       <div className="game-actions">
-        <button ref={again} type="button" className="btn" onClick={onAgain}>Play again</button>
+        <button ref={again} type="button" className="btn" onClick={onAgain}>{t.games.playAgain}</button>
         <a className="btn ghost" href={exit.to}>{exit.label}</a>
       </div>
     </div>

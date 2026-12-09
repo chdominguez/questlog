@@ -1,5 +1,6 @@
 import type { BuildRequest, Job, JobEvent, JobPoll, SkillLevel } from "../../shared/api-types";
 import { BUILD } from "../../shared/pricing";
+import { t } from "../i18n";
 
 export type Stage = Extract<JobEvent, { type: "stage" }>["data"]["stage"];
 export type StepState = "done" | "current" | "waiting";
@@ -53,13 +54,12 @@ export function steps(v: JobView): Step[] {
 }
 
 export const STEP_LABEL: Record<Stage, string> = {
-  read: "Reading files", research: "Researching", outline: "Outline", write: "Writing levels", validate: "Checking", fix: "Checking", save: "Saving",
+  ...t.builder.step,
 };
 
 // Why a build failed or didn't start, as one line; null when the user can't act on it.
 const FAIL_REASON: Record<string, string> = {
-  source_unreachable: "Couldn't fetch this URL", too_few_sources: "Not enough sources", build_rejected: "Topic not supported",
-  not_configured: "Builder offline", rate_limited: "Too many builds, try later",
+  ...t.builder.fail,
 };
 export const failReason = (code?: string) => (code && Object.hasOwn(FAIL_REASON, code) ? FAIL_REASON[code] : null);
 
@@ -77,12 +77,12 @@ const fullUrl = (u: string) => { try { return /^https?:$/.test(new URL(u).protoc
 /** The first client-side problem on submit, or null. */
 export function checkForm(f: Form): FormError {
   if (f.mode !== "files") {
-    const t = f.topic[f.mode].trim();
-    if (t.length > BUILD.topicMax) return { field: "topic", message: `Use ${BUILD.topicMax} characters or fewer` };
-    return t.length < BUILD.topicMin ? { field: "topic", message: "Enter a topic" } : null;
+    const topic = f.topic[f.mode].trim();
+    if (topic.length > BUILD.topicMax) return { field: "topic", message: t.builder.useCharsOrFewer(BUILD.topicMax) };
+    return topic.length < BUILD.topicMin ? { field: "topic", message: t.builder.enterTopic } : null;
   }
-  if (f.url.trim() && !fullUrl(f.url.trim())) return { field: "url", message: "Enter a full URL" };
-  if (!f.files.some((r) => r.status === "done") && !f.url.trim()) return { field: "files", message: "Add a file or URL" };
+  if (f.url.trim() && !fullUrl(f.url.trim())) return { field: "url", message: t.builder.enterFullUrl };
+  if (!f.files.some((r) => r.status === "done") && !f.url.trim()) return { field: "files", message: t.builder.addFileOrUrl };
   return null;
 }
 
@@ -94,8 +94,8 @@ export function toRequest(f: Form, lang: string): BuildRequest {
 
 /** Why a picked file cannot be added, or null. */
 export function fileProblem(file: { name: string; type: string; size: number }, count: number, limits: { uploadMaxBytes: number; uploadMaxFiles: number } = BUILD): string | null {
-  if (count >= limits.uploadMaxFiles) return `Up to ${limits.uploadMaxFiles} files`;
-  if (!/\.(pdf|md|markdown|txt)$/i.test(file.name) && !/^(application\/pdf|text\/plain|text\/markdown)$/.test(file.type)) return "Use PDF, Markdown or text";
-  if (file.size > limits.uploadMaxBytes) return `Files must be under ${Math.round(limits.uploadMaxBytes / 1024 / 1024)} MB`;
+  if (count >= limits.uploadMaxFiles) return t.builder.upToFiles(limits.uploadMaxFiles);
+  if (!/\.(pdf|md|markdown|txt)$/i.test(file.name) && !/^(application\/pdf|text\/plain|text\/markdown)$/.test(file.type)) return t.builder.useFileTypes;
+  if (file.size > limits.uploadMaxBytes) return t.builder.filesUnder(Math.round(limits.uploadMaxBytes / 1024 / 1024));
   return null;
 }

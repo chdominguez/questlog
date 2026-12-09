@@ -12,6 +12,7 @@ import { go, href } from "../ui/route";
 import "../answers/answers.css";
 import "./screens.css";
 import "../builder/builder.css";
+import { courseLang, t } from "../i18n";
 
 const key = (user: string) => `ql.welcomed.${user}`;
 export const welcomed = (user: string) => { try { return !!localStorage.getItem(key(user)); } catch { return true; } };
@@ -39,7 +40,7 @@ export function WelcomeScreen() {
     setTopicError(p?.message ?? null);
     if (p) return;
     done();
-    start({ mode: "topic", topic: topic.trim(), level, lang: /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(navigator.language) ? navigator.language : "en" });
+    start({ mode: "topic", topic: topic.trim(), level, lang: courseLang });
   };
 
   return (
@@ -48,13 +49,13 @@ export function WelcomeScreen() {
       <div className="scr welcome">
         <div className="welcome-top">
           <Questie mood="cheer" />
-          <button type="button" className="btn quiet" onClick={() => { done(); go(href.home()); }}>Skip</button>
+          <button type="button" className="btn quiet" onClick={() => { done(); go(href.home()); }}>{t.screens.welcome.skip}</button>
         </div>
-        <h1 ref={h1} tabIndex={-1}>What do you want to learn?</h1>
+        <h1 ref={h1} tabIndex={-1}>{t.screens.welcome.heading}</h1>
         {me?.features.ai && (
           <div ref={card} className="card build-form">
             <TopicField value={topic} onChange={(v) => { setTopic(v); setTopicError(null); setError(null); }}
-              error={topicError ?? (topic.length > 200 ? "Use 200 characters or fewer" : error?.suggestions ? error.message : null)}
+              error={topicError ?? (topic.length > 200 ? t.screens.welcome.topicTooLong : error?.suggestions ? error.message : null)}
               suggestions={error?.suggestions} onPick={(s) => { setTopic(s); setError(null); card.current?.querySelector<HTMLElement>(".build-actions button")?.focus(); }}
               onEnter={() => pressBuild(card.current)} />
             <LevelField value={level} onChange={setLevel} />
@@ -63,17 +64,17 @@ export function WelcomeScreen() {
           </div>
         )}
         <section className="scr">
-          <h2>Library</h2>
+          <h2>{t.screens.welcome.library}</h2>
           <ul className="home-courses">
             {COURSES.filter((c) => !c.users).slice(0, 3).map((c) => (
               <li key={c.id}>
                 <a className="course-card card" href={href.map(c.id)} onClick={done}>
-                  <span className="course-body"><b>{c.title}</b><span className="course-meta">{c.levels.length} levels</span></span>
+                  <span className="course-body"><b>{c.title}</b><span className="course-meta">{t.screens.welcome.levels(c.levels.length)}</span></span>
                 </a>
               </li>
             ))}
           </ul>
-          <a href={href.library()} onClick={done}>Browse library</a>
+          <a href={href.library()} onClick={done}>{t.screens.welcome.browseLibrary}</a>
         </section>
       </div>
     </>

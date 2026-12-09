@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { t } from "../i18n";
 import "./billing.css";
 
 const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex='-1'])";
@@ -49,7 +50,7 @@ export function Confirm({ title, line, action, onConfirm, onCancel }: { title: s
   return (
     <Dialog title={title} line={line} onClose={onCancel}>
       <div className="row end">
-        <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>{t.common.cancel}</button>
         <button type="button" className="btn" data-autofocus onClick={onConfirm}>{action}</button>
       </div>
     </Dialog>

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import confetti from "canvas-confetti";
 import { play } from "../audio/sfx";
-import { RANKS } from "./store";
 import { RankBadge } from "./Hud";
 import { token } from "../ui/theme";
 import "./engine.css";
+import { t } from "../i18n";
 
 // On the main thread: the page CSP allows no blob: workers, and a blocked worker draws nothing.
 const confettiOnPage = confetti.create(undefined, { resize: true, useWorker: false });
@@ -36,9 +36,9 @@ export function LevelUp({ rank, onClose }: { rank: number; onClose: () => void }
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="levelup-title" onClick={onClose}>
       <div className="levelup" onClick={(e) => e.stopPropagation()}>
         <RankBadge index={rank} className="big" />
-        <div className="kicker">New rank</div>
-        <h2 id="levelup-title">{RANKS[rank].name}</h2>
-        <button ref={btn} type="button" className="btn" onClick={onClose}>Continue</button>
+        <div className="kicker">{t.engine.newRank}</div>
+        <h2 id="levelup-title">{t.engine.ranks[rank]}</h2>
+        <button ref={btn} type="button" className="btn" onClick={onClose}>{t.engine.continue}</button>
       </div>
     </div>
   );
