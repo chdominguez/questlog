@@ -14,6 +14,7 @@ import { fmtDate, SOURCE_LABEL } from "../answers/text";
 import { Hud } from "../engine/Hud";
 import "../answers/answers.css";
 import "./screens.css";
+import { locale, t } from "../i18n";
 
 const Board = lazy(() => import("../answers/Board"));
 
@@ -28,8 +29,8 @@ function SavedBoard({ id }: { id: string }) {
   };
   return (
     <>
-      <button type="button" className="btn ghost" disabled={state === "loading"} onClick={show}>Show board</button>
-      {state === "failed" && <p className="wa-error" role="alert">Couldn't load board</p>}
+      <button type="button" className="btn ghost" disabled={state === "loading"} onClick={show}>{t.screens.answers.showBoard}</button>
+      {state === "failed" && <p className="wa-error" role="alert">{t.screens.answers.couldntLoadBoard}</p>}
     </>
   );
 }
@@ -38,7 +39,7 @@ const isBoard = (id: string) => { const c = CHALLENGES[id]; return c?.type === "
 
 // Built here, not by GET /api/export, so it gets level titles and local time.
 function download(all: SavedAnswer[], levels: { id: string; title: string }[]) {
-  const md = toMarkdown(all, levels, (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }));
+  const md = toMarkdown(all, levels, (iso) => new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
   a.download = "answers.md";
@@ -61,12 +62,12 @@ export function AnswersScreen({ course }: { course: Course }) {
     <div className="scr">
       <div className="scr-head">
         <a className="back" href={href.map(course.id)} aria-label={course.title}><ArrowLeft aria-hidden /></a>
-        <h1>Answers</h1>
-        <button type="button" className="btn ghost" disabled={!all?.length} onClick={() => all && download(all, levels)}>Export .md</button>
+        <h1>{t.screens.answers.title}</h1>
+        <button type="button" className="btn ghost" disabled={!all?.length} onClick={() => all && download(all, levels)}>{t.screens.answers.exportMd}</button>
       </div>
-      <input className="scr-input" type="search" placeholder="Filter" aria-label="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
-      {error && <p className="scr-empty" role="alert">Couldn't load answers</p>}
-      {all && groups.length === 0 && <p className="scr-empty">No answers</p>}
+      <input className="scr-input" type="search" placeholder={t.screens.answers.filter} aria-label={t.screens.answers.filter} value={filter} onChange={(e) => setFilter(e.target.value)} />
+      {error && <p className="scr-empty" role="alert">{t.screens.answers.couldntLoad}</p>}
+      {all && groups.length === 0 && <p className="scr-empty">{t.screens.answers.none}</p>}
       {groups.map((l) => (
         <section key={l.levelId} className="ans-level">
           <h2>{l.title}</h2>

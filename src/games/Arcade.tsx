@@ -4,6 +4,7 @@ import type { Course } from "../course/registry";
 import { play } from "../audio/sfx";
 import { Hud } from "../engine/Hud";
 import { useProgress } from "../engine/store";
+import { t } from "../i18n";
 import { href } from "../ui/route";
 import { fmt, GAMES, gameKey } from "./Game";
 import { buildPool } from "./pool";
@@ -16,7 +17,7 @@ export function ArcadeScreen({ course }: { course: Course }) {
     <>
       <Hud />
       <section className="arcade">
-        <h1>Arcade</h1>
+        <h1>{t.games.arcade}</h1>
         <ul className="arcade-cards">
           {GAMES.map((g) => {
             const best = p.best[gameKey(course.id, g.id)];
@@ -26,8 +27,8 @@ export function ArcadeScreen({ course }: { course: Course }) {
                 <g.Icon weight="duotone" className="arcade-icon" aria-hidden="true" />
                 <b>{g.name}</b>
                 {open
-                  ? best !== undefined && <span className="arcade-best">Best {fmt(g, best)}</span>
-                  : <Lock className="arcade-lock" aria-label="Locked" role="img" />}
+                  ? best !== undefined && <span className="arcade-best">{t.games.best(fmt(g, best))}</span>
+                  : <Lock className="arcade-lock" aria-label={t.games.locked} role="img" />}
               </>
             );
             return (

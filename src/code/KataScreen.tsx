@@ -10,6 +10,7 @@ import type { TestResult } from "./runner";
 import { Hud } from "../engine/Hud";
 import "../screens/screens.css";
 import "./kata.css";
+import { t } from "../i18n";
 
 const Editor = lazy(() => import("./Editor"));
 
@@ -50,8 +51,8 @@ function Kata({ course, kataId, onSolved }: Props) {
   if (!kata) {
     return (
       <div className="kata">
-        <a className="btn quiet kata-back" href={href.map(course.id)}><ArrowLeft aria-hidden />Map</a>
-        <div className="card">Kata not found</div>
+        <a className="btn quiet kata-back" href={href.map(course.id)}><ArrowLeft aria-hidden />{t.code.map}</a>
+        <div className="card">{t.code.kataNotFound}</div>
       </div>
     );
   }
@@ -93,27 +94,27 @@ function Kata({ course, kataId, onSolved }: Props) {
     <>
     {standalone && <Hud />}
     <div className="kata" onKeyDownCapture={onKey}>
-      {standalone && <a className="back kata-back" href={href.map(course.id)} aria-label="Map"><ArrowLeft aria-hidden /></a>}
+      {standalone && <a className="back kata-back" href={href.map(course.id)} aria-label={t.code.map}><ArrowLeft aria-hidden /></a>}
       <div className="kata-grid">
         <section className="kata-left card">
           <header className="kata-head">
             <h2>{kata.title}</h2>
             <span className={`kata-diff d-${kata.difficulty}`}>
-              {kata.difficulty}
+              {t.code.difficulty[kata.difficulty]}
             </span>
           </header>
           <Md text={kata.statement} />
-          <h3 className="kata-h3">Examples</h3>
+          <h3 className="kata-h3">{t.code.examples}</h3>
           {kata.examples.map((ex, i) => (
             <div className="kata-ex" key={i}>
-              <div><span className="kata-k">Input</span><code>{ex.input}</code></div>
-              <div><span className="kata-k">Output</span><code>{ex.output}</code></div>
+              <div><span className="kata-k">{t.code.input}</span><code>{ex.input}</code></div>
+              <div><span className="kata-k">{t.code.output}</span><code>{ex.output}</code></div>
               {ex.note && <div className="kata-note"><Md text={ex.note} inline /></div>}
             </div>
           ))}
           {solved && (
             <div className="kata-cx">
-              <h3 className="kata-h3">Complexity</h3>
+              <h3 className="kata-h3">{t.code.complexity}</h3>
               <Md text={kata.complexity} />
             </div>
           )}
@@ -128,21 +129,21 @@ function Kata({ course, kataId, onSolved }: Props) {
 
           <div className="kata-actions">
             <button type="button" className="btn ghost" onClick={() => run(false)} disabled={running} aria-keyshortcuts="Control+Enter Meta+Enter">
-              Run
+              {t.code.run}
             </button>
-            <button type="button" className="btn" onClick={() => run(true)} disabled={running}>Submit</button>
+            <button type="button" className="btn" onClick={() => run(true)} disabled={running}>{t.code.submit}</button>
             <span className="kata-spacer" />
             <button type="button" className="btn ghost" onClick={() => { setCode(kata.starter); setResults(null); }} disabled={running}>
-              Reset
+              {t.code.reset}
             </button>
             {!showSolution && !askSolution && (
-              <button type="button" className="btn ghost" onClick={() => setAskSolution(true)}>Show solution</button>
+              <button type="button" className="btn ghost" onClick={() => setAskSolution(true)}>{t.code.showSolution}</button>
             )}
             {askSolution && (
-              <span className="kata-confirm" role="group" aria-label="Show the solution?">
-                <span>Show the solution?</span>
-                <button type="button" className="btn ghost" onClick={() => { setShowSolution(true); setAskSolution(false); }}>Show</button>
-                <button type="button" className="btn ghost" onClick={() => setAskSolution(false)}>Cancel</button>
+              <span className="kata-confirm" role="group" aria-label={t.code.showSolutionQ}>
+                <span>{t.code.showSolutionQ}</span>
+                <button type="button" className="btn ghost" onClick={() => { setShowSolution(true); setAskSolution(false); }}>{t.code.show}</button>
+                <button type="button" className="btn ghost" onClick={() => setAskSolution(false)}>{t.code.cancel}</button>
               </span>
             )}
           </div>
@@ -150,14 +151,14 @@ function Kata({ course, kataId, onSolved }: Props) {
           <div className="kata-out card">
             <div className="kata-tabs" role="tablist">
               <button type="button" role="tab" id="kt-tests" aria-controls="kp-tests" aria-selected={tab === "tests"} onClick={() => setTab("tests")}>
-                Tests
+                {t.code.tests}
               </button>
               <button type="button" role="tab" id="kt-console" aria-controls="kp-console" aria-selected={tab === "console"} onClick={() => setTab("console")}>
-                Console
+                {t.code.console}
               </button>
               {results && (
                 <span className={`kata-score ${allPass ? "ok" : "bad"}`} role="status">
-                  {allPass && submitted ? "Solved" : `${passed}/${results.length}`}
+                  {allPass && submitted ? t.code.solved : `${passed}/${results.length}`}
                 </span>
               )}
             </div>
@@ -171,7 +172,7 @@ function Kata({ course, kataId, onSolved }: Props) {
             )}
             {tab === "console" && (
               <div role="tabpanel" id="kp-console" aria-labelledby="kt-console" className="kata-panel">
-                {logs.length === 0 && <p className="kata-muted">No output</p>}
+                {logs.length === 0 && <p className="kata-muted">{t.code.noOutput}</p>}
                 {logs.map((r, i) => (
                   <div key={i} className="kata-log">
                     <div className="kata-k">{r.name}</div>
@@ -186,7 +187,7 @@ function Kata({ course, kataId, onSolved }: Props) {
 
       {showSolution && (
         <section className="kata-solution">
-          <Snippet lang={py ? "python" : "ts"} src={kata.solution} title="Solution" />
+          <Snippet lang={py ? "python" : "ts"} src={kata.solution} title={t.code.solution} />
         </section>
       )}
     </div>
@@ -202,7 +203,7 @@ function TestRow({ r }: { r: TestResult | { name: string; pending: true } }) {
     <div className={`kata-test ${r.pass ? "ok" : "bad"}`}>
       <span className="kata-dot" aria-hidden="true" />
       <span className="kata-test-name">
-        <span className="sr">{r.pass ? "Pass: " : "Fail: "}</span>
+        <span className="sr">{r.pass ? t.code.pass : t.code.fail}</span>
         {r.name}
       </span>
       {!r.pass && (
@@ -211,8 +212,8 @@ function TestRow({ r }: { r: TestResult | { name: string; pending: true } }) {
             <pre className="kata-err">{r.error}</pre>
           ) : (
             <>
-              <div><span className="kata-k">Got</span><code>{r.got}</code></div>
-              <div><span className="kata-k">Expected</span><code>{r.expected}</code></div>
+              <div><span className="kata-k">{t.code.got}</span><code>{r.got}</code></div>
+              <div><span className="kata-k">{t.code.expected}</span><code>{r.expected}</code></div>
             </>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "../i18n";
 
 // Minimal Web Speech API typing (not in lib.dom).
 interface SpeechResult { isFinal: boolean; 0: { transcript: string } }
@@ -16,11 +17,11 @@ const Ctor: RecognitionCtor | undefined =
   typeof window === "undefined" ? undefined : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 
 const ERRORS: Record<string, string> = {
-  "not-allowed": "Microphone blocked",
-  "service-not-allowed": "Microphone blocked",
-  "audio-capture": "No microphone",
-  network: "Dictation offline",
-  "no-speech": "No speech heard",
+  "not-allowed": t.answers.micBlocked,
+  "service-not-allowed": t.answers.micBlocked,
+  "audio-capture": t.answers.noMic,
+  network: t.answers.dictationOffline,
+  "no-speech": t.answers.noSpeech,
 };
 
 const FATAL = new Set(["not-allowed", "service-not-allowed", "audio-capture"]);
@@ -70,7 +71,7 @@ export function useDictation(onFinal: (text: string) => void, lang = "en-US") {
     r.onerror = (e) => {
       lastError = e.error;
       if (e.error === "aborted" || (e.error === "no-speech" && wanted.current)) return;
-      setError(ERRORS[e.error] ?? "Dictation failed");
+      setError(ERRORS[e.error] ?? t.answers.dictationFailed);
     };
     r.onend = () => {
       rec.current = null;
@@ -91,7 +92,7 @@ export function useDictation(onFinal: (text: string) => void, lang = "en-US") {
     } catch {
       wanted.current = false;
       setRecording(false);
-      setError("Dictation failed");
+      setError(t.answers.dictationFailed);
     }
   }, []);
 

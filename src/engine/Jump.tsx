@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDown, Check, X } from "@phosphor-icons/react";
 import "./engine.css";
+import { t } from "../i18n";
 
 export type Mark = "ok" | "bad" | null;
 export interface JumpItem { label: string; kind?: string; mark?: Mark; disabled?: boolean }
@@ -16,7 +17,7 @@ export function JumpList({ items, current, onPick }: { items: JumpItem[]; curren
             <span className="jlist-q">{it.label}</span>
             <span className="jlist-kind">{it.kind}</span>
             <span className={`jlist-mark ${it.mark ?? ""}`}>
-              {it.mark === "ok" ? <Check weight="bold" aria-label="Done" /> : it.mark === "bad" ? <X weight="bold" aria-label="Wrong" /> : null}
+              {it.mark === "ok" ? <Check weight="bold" aria-label={t.engine.done} /> : it.mark === "bad" ? <X weight="bold" aria-label={t.engine.wrong} /> : null}
             </span>
           </button>
         </li>

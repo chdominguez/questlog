@@ -6,6 +6,7 @@ import { Snippet } from "../code/Snippet";
 import { play } from "../audio/sfx";
 import { ChallengeBody, Feedback, kicker } from "./Challenge";
 import type { Result } from "./store";
+import { t } from "../i18n";
 
 /** A challenge inline in theory: same inputs and feedback, never recorded. */
 export function Practice({ c }: { c: Challenge }) {
@@ -31,7 +32,7 @@ function PracticeRun({ c, onAgain }: { c: Challenge; onAgain: () => void }) {
       {result && <Feedback c={c} result={result} />}
       {result && result !== "ok" && (
         <div className="row end">
-          <button type="button" className="btn ghost" onClick={onAgain}>Again</button>
+          <button type="button" className="btn ghost" onClick={onAgain}>{t.engine.again}</button>
         </div>
       )}
     </div>

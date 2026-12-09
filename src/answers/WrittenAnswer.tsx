@@ -11,6 +11,7 @@ import { useSession } from "../auth/session";
 import { CostButton } from "../billing/CostButton";
 import { isDemo } from "../platform";
 import { useDictation } from "./useDictation";
+import { locale, t } from "../i18n";
 import { GradeView, ScorePill, Stronger } from "./GradeView";
 import { fmtDate, insertAt, mmss, SELF_RATINGS, SOURCE_LABEL, sourceOf } from "./text";
 import { scoreOf } from "../../shared/group";
@@ -55,7 +56,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   /** " · <n> credits refunded" when billing is on and the action was paid. */
   const refunded = (cost: "grade" | "board_grade" | "improve" | "ask") => {
     const n = me?.credits?.costs[cost];
-    return n ? ` · ${n} ${n === 1 ? "credit" : "credits"} refunded` : "";
+    return n ? t.answers.refunded(n) : "";
   };
   const [text, setText] = useState(start.text);
   const [phase, setPhase] = useState<Phase>("edit");
@@ -169,7 +170,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   }, [text]);
 
   async function save(extra: Pick<SavedAnswer, "grade" | "selfScore">) {
-    const a = await record(extra).catch(() => { setNotice("Couldn't save"); return null; });
+    const a = await record(extra).catch(() => { setNotice(t.common.couldntSave); return null; });
     setAnswerId(a?.id ?? null);
   }
 
@@ -202,7 +203,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       } else {
         const timeout = e instanceof DOMException && e.name === "TimeoutError";
         const paid = !mockId && (timeout || (e instanceof ApiError && e.body.refunded === true));
-        setNotice(`${timeout ? "Grader timed out" : "Grader unavailable"}${paid ? refunded(gradeAction) : ""}`);
+        setNotice(`${timeout ? t.answers.graderTimedOut : t.answers.graderUnavailable}${paid ? refunded(gradeAction) : ""}`);
         setPhase("rating");
       }
     }
@@ -219,7 +220,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 402)) {
         setImproveFailed(true);
-        setNotice(`Couldn't write it${e instanceof ApiError && e.body.refunded === true ? refunded("improve") : ""}`);
+        setNotice(`${t.answers.couldntWriteIt}${e instanceof ApiError && e.body.refunded === true ? refunded("improve") : ""}`);
       }
     }
     setPhase("graded");
@@ -239,7 +240,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       if (e instanceof ApiError && e.status === 400) setNotice(e.message);
       else if (!(e instanceof ApiError && e.status === 402)) { // 402 opened the top-up sheet
         const timeout = e instanceof DOMException && e.name === "TimeoutError";
-        setNotice(`${timeout ? "Interviewer timed out" : "Interviewer unavailable"}${timeout || (e instanceof ApiError && e.body.refunded === true) ? refunded("ask") : ""}`);
+        setNotice(`${timeout ? t.answers.interviewerTimedOut : t.answers.interviewerUnavailable}${timeout || (e instanceof ApiError && e.body.refunded === true) ? refunded("ask") : ""}`);
       }
     }
     setAsking(false);
@@ -265,7 +266,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
       <Md text={challenge.prompt} />
       {challenge.audio && <audio src={challenge.audio} controls />}
       {challenge.seconds ? (
-        <span className={`wa-timer${left <= 10 ? " wa-timer-low" : ""}`} role="timer" aria-label={left < 0 ? "Overtime" : "Time left"}>{left < 0 ? `+${mmss(-left)}` : mmss(left)}</span>
+        <span className={`wa-timer${left <= 10 ? " wa-timer-low" : ""}`} role="timer" aria-label={left < 0 ? t.answers.overtime : t.answers.timeLeft}>{left < 0 ? `+${mmss(-left)}` : mmss(left)}</span>
       ) : null}
     </div>
   );
@@ -280,7 +281,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
           rows={4}
           maxLength={max}
           readOnly={!editing}
-          aria-label="Your answer"
+          aria-label={t.answers.yourAnswer}
           onChange={(e) => {
             textRef.current = e.target.value;
             used.current.typed = true;
@@ -296,7 +297,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
           <button
             type="button"
             className={`wa-mic${dict.recording ? " on" : ""}`}
-            aria-label={dict.recording ? "Stop dictation" : "Dictate"}
+            aria-label={dict.recording ? t.answers.stopDictation : t.answers.dictate}
             aria-pressed={dict.recording}
             onClick={toggleMic}
           >
@@ -305,19 +306,19 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
         )}
       </div>
       {dict.interim && <p className="wa-interim" aria-live="polite">{dict.interim}</p>}
-      {dict.recording && !dict.interim && <p className="wa-interim" aria-live="polite">Listening…</p>}
+      {dict.recording && !dict.interim && <p className="wa-interim" aria-live="polite">{t.answers.listening}</p>}
       {dict.error && <p className="wa-error" role="alert">{dict.error}</p>}
       {board && (qa.length > 0 || canAsk) && (
         <div className="wa-ask" aria-live="polite">
           {qa.length > 0 && (
             <dl className="wa-qa">
-              {qa.map((t, i) => <Fragment key={i}><dt>{t.q}</dt><dd>{t.a}</dd></Fragment>)}
+              {qa.map((x, i) => <Fragment key={i}><dt>{x.q}</dt><dd>{x.a}</dd></Fragment>)}
             </dl>
           )}
           {canAsk && (
             <form className="wa-ask-row" onSubmit={(e) => { e.preventDefault(); ask(); }}>
-              <input className="scr-input" value={question} maxLength={300} aria-label="Question" readOnly={asking} onChange={(e) => setQuestion(e.target.value)} />
-              <CostButton action="ask" label="Ask" busy={asking} busyLabel="Asking…" disabled={!question.trim()} className="btn ghost" onPress={ask} />
+              <input className="scr-input" value={question} maxLength={300} aria-label={t.answers.question} readOnly={asking} onChange={(e) => setQuestion(e.target.value)} />
+              <CostButton action="ask" label={t.answers.ask} busy={asking} busyLabel={t.answers.asking} disabled={!question.trim()} className="btn ghost" onPress={ask} />
             </form>
           )}
         </div>
@@ -328,13 +329,13 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
         <div className="wa-actions">
           {ai && (mockId ? (
             <button type="button" className="btn" onClick={correct} disabled={!hasAnswer || phase === "grading"} aria-keyshortcuts="Control+Enter Meta+Enter">
-              {phase === "grading" ? "Grading…" : "Grade"}
+              {phase === "grading" ? t.answers.grading : t.answers.grade}
             </button>
           ) : (
-            <CostButton action={gradeAction} label="Grade" busy={phase === "grading"} busyLabel="Grading…" disabled={!hasAnswer} keyshortcuts="Control+Enter Meta+Enter" onPress={correct} />
+            <CostButton action={gradeAction} label={t.answers.grade} busy={phase === "grading"} busyLabel={t.answers.grading} disabled={!hasAnswer} keyshortcuts="Control+Enter Meta+Enter" onPress={correct} />
           ))}
           <button type="button" className="btn ghost" onClick={() => setPhase("rating")} disabled={phase === "grading"}>
-            Show model answer
+            {t.answers.showModelAnswer}
           </button>
         </div>
       )}
@@ -343,7 +344,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
 
       {showModel && (
         <section className="wa-model">
-          <h4>Model answer</h4>
+          <h4>{t.answers.modelAnswer}</h4>
           <Md text={challenge.model} />
           {challenge.explain && <Md text={challenge.explain} className="wa-explain" />}
         </section>
@@ -351,12 +352,12 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
 
       {grade && graded && !grade.improved && answerId && !board && (
         <div className="wa-actions">
-          <CostButton action="improve" label={improveFailed ? "Retry" : "Stronger answer"} busy={phase === "improving"} busyLabel="Writing…" className="btn ghost" onPress={improve} />
+          <CostButton action="improve" label={improveFailed ? t.common.retry : t.answers.strongerAnswer} busy={phase === "improving"} busyLabel={t.answers.writing} className="btn ghost" onPress={improve} />
         </div>
       )}
 
       {phase === "rating" && (
-        <div className="wa-actions" role="group" aria-label="Self-rating">
+        <div className="wa-actions" role="group" aria-label={t.answers.selfRating}>
           {SELF_RATINGS.map((r) => (
             <button key={r.label} type="button" className="btn ghost" disabled={!hasAnswer && r.score > 2} onClick={() => rate(r.score)}>{r.label}</button>
           ))}
@@ -366,12 +367,12 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
 
       {previous.length > 0 && (
         <details className="wa-prev">
-          <summary>Previous attempts ({previous.length})</summary>
+          <summary>{t.answers.previousAttempts(previous.length)}</summary>
           <ul>
             {previous.map((a) => (
               <li key={a.id}>
                 <div className="wa-prev-meta">
-                  <span>{fmtDate(a.createdAt, lang)}</span>
+                  <span>{fmtDate(a.createdAt, locale)}</span>
                   <span>{SOURCE_LABEL[a.source]}</span>
                   <ScorePill score={scoreOf(a)} />
                 </div>

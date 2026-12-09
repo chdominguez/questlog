@@ -4,6 +4,7 @@ import { Md } from "../ui/Md";
 import { Snippet } from "../code/Snippet";
 import { StepControls, useStepper } from "../engine/Stepper";
 import "./flow.css";
+import { t } from "../i18n";
 
 /** A request hopping between actors, one step at a time, with the payload of the current hop. */
 export function Flow({ actors, steps, caption }: { actors: string[]; steps: FlowStep[]; caption?: string }) {
@@ -23,7 +24,7 @@ export function Flow({ actors, steps, caption }: { actors: string[]; steps: Flow
 
   return (
     <figure className="flow">
-      <div ref={scroller} className="flow-scroll" tabIndex={0} role="group" aria-label={caption ?? "Flow"}>
+      <div ref={scroller} className="flow-scroll" tabIndex={0} role="group" aria-label={caption ?? t.ui.flow}>
         <div className="flow-lanes" style={{ "--n": n } as CSSProperties}>
           {actors.map((a, k) => (
             <span key={a} className="flow-actor" style={{ gridColumn: k + 1 }}>{a}</span>

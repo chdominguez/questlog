@@ -4,6 +4,7 @@ import { href } from "../ui/route";
 import { getJob, listJobs, loadCourses, seenJobs } from "./api";
 import { initialView, reduce, steps, STEP_LABEL, type JobView } from "./machine";
 import "./builder.css";
+import { t } from "../i18n";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -42,16 +43,16 @@ export function JobCards() {
         const v = views[j.id];
         const cur = v && steps(v).find((s) => s.state === "current");
         const w = v?.write;
-        const label = j.status === "failed" ? null : cur?.stage === "write" && w ? `Building ${w.done} / ${w.of}` : cur ? STEP_LABEL[cur.stage] : "Building";
+        const label = j.status === "failed" ? null : cur?.stage === "write" && w ? t.builder.buildingProgress(w.done, w.of) : cur ? STEP_LABEL[cur.stage] : t.builder.building;
         return (
           <li key={j.id}>
             <a className="job-card card" href={href.job(j.id)}>
               <span className="job-card-head">
                 <b>{v?.title ?? j.title ?? ""}</b>
-                {label ? <span>{label}</span> : <span className="pill pill-bad">Build failed</span>}
+                {label ? <span>{label}</span> : <span className="pill pill-bad">{t.builder.buildFailed}</span>}
               </span>
               {label && w && (
-                <span className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={w.of} aria-valuenow={w.done} aria-valuetext={`${w.done} of ${w.of} levels`}>
+                <span className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={w.of} aria-valuenow={w.done} aria-valuetext={t.builder.levelsProgress(w.done, w.of)}>
                   <span style={{ transform: `scaleX(${w.of ? w.done / w.of : 0})` }} />
                 </span>
               )}

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Md } from "../ui/Md";
 import "./questie.css";
+import { t } from "../i18n";
 
 export type Mood = "idle" | "happy" | "sad" | "think" | "cheer";
 
@@ -68,14 +69,14 @@ export function Guide() {
   return (
     <div className="guide">
       {q.tip ? (
-        <button type="button" className="guide-btn" aria-label="Tip" aria-expanded={q.open} onClick={() => emit({ open: !q.open })}>
+        <button type="button" className="guide-btn" aria-label={t.ui.tip} aria-expanded={q.open} onClick={() => emit({ open: !q.open })}>
           {face}{!q.open && <span className="guide-badge" aria-hidden="true">?</span>}
         </button>
       ) : face}
       {q.tip && q.open && (
         <div className="say" role="status">
           <Md text={q.tip} />
-          <button type="button" className="say-x" aria-label="Close" onClick={() => emit({ open: false })}>×</button>
+          <button type="button" className="say-x" aria-label={t.common.close} onClick={() => emit({ open: false })}>×</button>
         </div>
       )}
     </div>

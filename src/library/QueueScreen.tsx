@@ -7,11 +7,12 @@ import { href } from "../ui/route";
 import { Dialog } from "./Dialog";
 import { approve, getReview, reject, resolveFlag } from "./api";
 import "./library.css";
+import { locale, t } from "../i18n";
 
 const UNDO_MS = 5000;
-const MODE: Record<CourseMode, string> = { topic: "Topic", files: "Files", web: "Web research", upload: "Upload" };
-const REASON: Record<FlagReason, string> = { wrong: "Wrong", unclear: "Unclear", broken: "Broken", other: "Other" };
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const MODE: Record<CourseMode, string> = t.library.mode;
+const REASON: Record<FlagReason, string> = t.library.reason;
+const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
 
 /** Level title of a flagged item: a challenge id or "<level key>#<card>". */
 const itemTitle = (f: Flag) => {
@@ -68,35 +69,35 @@ export function QueueScreen() {
       <Hud />
       <div className="scr">
         <div className="scr-head">
-          <a className="back" href={href.profile()} aria-label="Profile"><ArrowLeft aria-hidden /></a>
-          <h1>Review queue</h1>
+          <a className="back" href={href.profile()} aria-label={t.library.profile}><ArrowLeft aria-hidden /></a>
+          <h1>{t.library.reviewQueue}</h1>
         </div>
-        {failed && <p className="scr-empty" role="alert">Couldn't load queue <button type="button" className="btn ghost" onClick={load}>Retry</button></p>}
+        {failed && <p className="scr-empty" role="alert">{t.library.couldntLoadQueue} <button type="button" className="btn ghost" onClick={load}>{t.common.retry}</button></p>}
         {queue && (
           <>
             <div className="lib-tabs">
-              <button type="button" className={tab === "pending" ? "btn" : "btn ghost"} aria-pressed={tab === "pending"} onClick={() => setTab("pending")}>Pending · {queue.pending.length}</button>
-              <button type="button" className={tab === "reports" ? "btn" : "btn ghost"} aria-pressed={tab === "reports"} onClick={() => setTab("reports")}>Reports · {queue.flags.length}</button>
+              <button type="button" className={tab === "pending" ? "btn" : "btn ghost"} aria-pressed={tab === "pending"} onClick={() => setTab("pending")}>{t.library.pending(queue.pending.length)}</button>
+              <button type="button" className={tab === "reports" ? "btn" : "btn ghost"} aria-pressed={tab === "reports"} onClick={() => setTab("reports")}>{t.library.reports(queue.flags.length)}</button>
             </div>
             <div role="status">
-              {held.map((m) => <p key={m.id} className="wa-notice">Approved · {m.title} <button type="button" className="btn quiet" onClick={() => undo(m)}>Undo</button></p>)}
+              {held.map((m) => <p key={m.id} className="wa-notice">{t.library.approved(m.title)} <button type="button" className="btn quiet" onClick={() => undo(m)}>{t.library.undo}</button></p>)}
             </div>
-            {error && <p className="wa-error" role="alert">Couldn't update</p>}
+            {error && <p className="wa-error" role="alert">{t.library.couldntUpdate}</p>}
             {tab === "pending" && (queue.pending.length ? (
               <ul className="lib-list">
                 {queue.pending.map((m) => (
                   <li key={m.id} className="card lib-row">
                     <div className="lib-row-head"><b>{m.title}</b><span className="tag">{MODE[m.mode]}</span></div>
-                    <span className="lib-meta">{m.author} · {day(m.updatedAt)} · {m.levels} levels{m.mode === "web" ? ` · ${m.sources} sources` : ""}</span>
+                    <span className="lib-meta">{m.author} · {day(m.updatedAt)} · {t.library.levels(m.levels)}{m.mode === "web" ? ` · ${t.library.sources(m.sources)}` : ""}</span>
                     <div className="wa-actions">
-                      <a className="btn ghost" href={href.map(m.id)} target="_blank" rel="noopener">Open</a>
-                      <button type="button" className="btn" onClick={() => startApprove(m)}>Approve</button>
-                      <button type="button" className="btn ghost" onClick={() => { setError(false); setRejecting(m); }}>Reject</button>
+                      <a className="btn ghost" href={href.map(m.id)} target="_blank" rel="noopener">{t.library.open}</a>
+                      <button type="button" className="btn" onClick={() => startApprove(m)}>{t.library.approve}</button>
+                      <button type="button" className="btn ghost" onClick={() => { setError(false); setRejecting(m); }}>{t.library.reject}</button>
                     </div>
                   </li>
                 ))}
               </ul>
-            ) : <p className="scr-empty">Queue empty</p>)}
+            ) : <p className="scr-empty">{t.library.queueEmpty}</p>)}
             {tab === "reports" && (queue.flags.length ? (
               <ul className="lib-list">
                 {queue.flags.map((f) => (
@@ -108,13 +109,13 @@ export function QueueScreen() {
                     <span className="lib-meta">{REASON[f.reason]} · {day(f.createdAt)}</span>
                     {f.text && <p>{f.text}</p>}
                     <div className="wa-actions">
-                      <a className="btn ghost" href={href.map(f.courseId)} target="_blank" rel="noopener">Open</a>
-                      <button type="button" className="btn ghost" onClick={() => dismiss(f)}>Dismiss</button>
+                      <a className="btn ghost" href={href.map(f.courseId)} target="_blank" rel="noopener">{t.library.open}</a>
+                      <button type="button" className="btn ghost" onClick={() => dismiss(f)}>{t.library.dismiss}</button>
                     </div>
                   </li>
                 ))}
               </ul>
-            ) : <p className="scr-empty">No reports</p>)}
+            ) : <p className="scr-empty">{t.library.noReports}</p>)}
           </>
         )}
       </div>
@@ -132,15 +133,15 @@ function RejectDialog({ course, onClose, onDone }: { course: UserCourseMeta; onC
     try { await reject(course, note.trim()); onDone(); } catch { setError(true); setBusy(false); }
   };
   return (
-    <Dialog title="Reject course?" onClose={onClose}>
+    <Dialog title={t.library.rejectTitle} onClose={onClose}>
       <form className="lib-stack" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-        <label className="lib-field">Reason
+        <label className="lib-field">{t.library.reasonLabel}
           <textarea className="scr-input" required maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
-        {error && <p className="wa-error" role="alert">Couldn't update</p>}
+        {error && <p className="wa-error" role="alert">{t.library.couldntUpdate}</p>}
         <div className="wa-actions lib-end">
-          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn" disabled={!note.trim() || busy}>Reject</button>
+          <button type="button" className="btn ghost" onClick={onClose}>{t.common.cancel}</button>
+          <button type="submit" className="btn" disabled={!note.trim() || busy}>{t.library.reject}</button>
         </div>
       </form>
     </Dialog>
