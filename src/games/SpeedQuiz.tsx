@@ -3,6 +3,7 @@ import { Circle, Diamond, Square, Triangle } from "@phosphor-icons/react";
 import { play } from "../audio/sfx";
 import { isMilestone } from "../engine/Hud";
 import { dispatch, multiplier } from "../engine/store";
+import { t } from "../i18n";
 import { Md } from "../ui/Md";
 import type { PlayProps } from "./Game";
 import { sample, type QuizItem } from "./pool";
@@ -94,7 +95,7 @@ export function SpeedQuiz({ pool, onEnd }: PlayProps) {
         })}
         {picked !== undefined && (
           <div key={i} className={`g-gain${gain ? "" : " none"}`} role="status">
-            {gain ? `+${gain}` : picked === null ? "Time's up" : "+0"}
+            {gain ? `+${gain}` : picked === null ? t.games.timesUp : "+0"}
             {gain > 0 && mult > 1 && <span className="mult">x{mult}</span>}
           </div>
         )}

@@ -3,6 +3,7 @@ import { Heart } from "@phosphor-icons/react";
 import { play } from "../audio/sfx";
 import { gradeCloze } from "../engine/cloze";
 import { dispatch } from "../engine/store";
+import { t } from "../i18n";
 import { Md } from "../ui/Md";
 import type { PlayProps } from "./Game";
 import { sample } from "./pool";
@@ -71,7 +72,7 @@ export function Falling({ pool, onEnd }: PlayProps) {
   return (
     <div className="g-falling">
       <div className="game-status">
-        <span className="g-lives-row" role="img" aria-label={`${lives} lives`}>
+        <span className="g-lives-row" role="img" aria-label={t.games.lives(lives)}>
           {Array.from({ length: LIVES }, (_, k) => <Heart key={k} weight={k < lives ? "fill" : "regular"} className={k < lives ? "on" : ""} />)}
         </span>
         <b>{cleared}</b>
@@ -84,8 +85,8 @@ export function Falling({ pool, onEnd }: PlayProps) {
       </div>
       <form className="g-falling-form" onSubmit={submit}>
         <input ref={input} className={miss ? "miss" : ""} value={val} onChange={(e) => setVal(e.target.value)} autoFocus
-          aria-label="Answer" autoComplete="off" autoCapitalize="off" spellCheck={false} disabled={lives <= 0} />
-        <button type="submit" className="btn">Enter</button>
+          aria-label={t.games.answer} autoComplete="off" autoCapitalize="off" spellCheck={false} disabled={lives <= 0} />
+        <button type="submit" className="btn">{t.games.enter}</button>
       </form>
     </div>
   );

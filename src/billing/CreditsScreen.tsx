@@ -3,6 +3,7 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import type { LedgerRow } from "../../shared/api-types";
 import { loadMe, useSession } from "../auth/session";
 import { Hud } from "../engine/Hud";
+import { t } from "../i18n";
 import { NotFound } from "../screens/NotFound";
 import { href } from "../ui/route";
 import { getLedger } from "./api";
@@ -42,23 +43,23 @@ export function CreditsScreen() {
       <Hud />
       <div className="scr">
         <div className="scr-head">
-          <a className="back" href={href.profile()} aria-label="Back"><ArrowLeft aria-hidden /></a>
-          <h1>Credits</h1>
+          <a className="back" href={href.profile()} aria-label={t.common.back}><ArrowLeft aria-hidden /></a>
+          <h1>{t.billing.creditsTitle}</h1>
         </div>
         <section className="card balance-card">
           <div>
             <p className="balance-big">{num(c.total)}</p>
-            {(c.plan > 0 || c.planExpiresAt) && <p>{num(c.plan)} plan · {num(c.topup)} top-up</p>}
-            {c.planExpiresAt && <p>Plan credits reset {day(c.planExpiresAt)}</p>}
+            {(c.plan > 0 || c.planExpiresAt) && <p>{t.billing.breakdown(num(c.plan), num(c.topup))}</p>}
+            {c.planExpiresAt && <p>{t.billing.planResets(day(c.planExpiresAt))}</p>}
           </div>
-          <button type="button" className="btn" onClick={() => openTopUp()}>Top up</button>
+          <button type="button" className="btn" onClick={() => openTopUp()}>{t.billing.topUp}</button>
         </section>
         {months.map(([m, ls]) => (
           <section key={m}>
             <h2>{m}</h2>
             <div className="tbl">
               <table>
-                <thead className="sr"><tr><th>Date</th><th>Activity</th><th>Credits</th></tr></thead>
+                <thead className="sr"><tr><th>{t.billing.date}</th><th>{t.billing.activity}</th><th>{t.billing.creditsTitle}</th></tr></thead>
                 <tbody>
                   {ls.map((l) => (
                     <tr key={l.key}>
@@ -72,13 +73,13 @@ export function CreditsScreen() {
             </div>
           </section>
         ))}
-        {rows?.length === 0 && <p className="scr-empty">No activity</p>}
+        {rows?.length === 0 && <p className="scr-empty">{t.billing.noActivity}</p>}
         {state === "error" && (
-          <div className="row"><p className="wa-notice" role="alert">Couldn't load credits</p><button type="button" className="btn ghost" onClick={() => load(next)}>Retry</button></div>
+          <div className="row"><p className="wa-notice" role="alert">{t.billing.loadFailed}</p><button type="button" className="btn ghost" onClick={() => load(next)}>{t.common.retry}</button></div>
         )}
-        {state === "loading" && !rows && <p className="scr-empty" aria-busy="true">Loading…</p>}
+        {state === "loading" && !rows && <p className="scr-empty" aria-busy="true">{t.billing.loading}</p>}
         {next && state !== "error" && (
-          <button type="button" className="btn ghost" disabled={state === "loading"} onClick={() => load(next)}>{state === "loading" ? "Loading…" : "Show more"}</button>
+          <button type="button" className="btn ghost" disabled={state === "loading"} onClick={() => load(next)}>{state === "loading" ? t.billing.loading : t.billing.showMore}</button>
         )}
       </div>
     </>

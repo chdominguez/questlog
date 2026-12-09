@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { t } from "../i18n";
 
 const KEY = "ql.chunkReload";
 
@@ -24,8 +25,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     if (!this.state.failed) return this.props.children;
     return (
       <section className="screen-in empty">
-        <h1>Failed to load</h1>
-        <button type="button" className="btn" onClick={() => location.reload()}>Retry</button>
+        <h1>{t.ui.failedToLoad}</h1>
+        <button type="button" className="btn" onClick={() => location.reload()}>{t.common.retry}</button>
       </section>
     );
   }

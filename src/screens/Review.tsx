@@ -10,6 +10,7 @@ import { Guide } from "../questie/Questie";
 import { LevelUp, burst } from "../engine/Celebrate";
 import { getProgress, rankIndex, useProgress } from "../engine/store";
 import "./screens.css";
+import { t } from "../i18n";
 
 export const DAILY_CAP = 25;
 
@@ -48,13 +49,13 @@ export function ReviewScreen({ course }: { course: Course }) {
       <section className="level">
         <div className="level-head">
           <a className="back" href={href.map(course.id)} aria-label={course.title}><ArrowLeft aria-hidden /></a>
-          <h1>Review</h1>
+          <h1>{t.screens.review.title}</h1>
           <Guide />
         </div>
 
         {queue.length === 0 && (
           <div className="result screen-in">
-            <h2>Nothing due</h2>
+            <h2>{t.screens.review.nothingDue}</h2>
             <a className="btn" href={href.map(course.id)}>{course.title}</a>
           </div>
         )}
@@ -62,22 +63,22 @@ export function ReviewScreen({ course }: { course: Course }) {
         {!finished && c && (
           <div className="screen-in" key={`${round.startXp}-${i}`}>
             <div className="runbar">
-              <div className="progress" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={i}>
+              <div className="progress" role="progressbar" aria-label={t.screens.review.progress} aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={i}>
                 <div style={{ transform: `scaleX(${i / queue.length})` }} />
               </div>
               <span className="count-label">{i + 1}/{queue.length}</span>
             </div>
-            <ChallengeCard c={c} levelId={c.levelId} onNext={next} nextLabel={i + 1 >= queue.length ? "Finish" : "Next"} />
+            <ChallengeCard c={c} levelId={c.levelId} onNext={next} nextLabel={i + 1 >= queue.length ? t.screens.finish : t.screens.next} />
           </div>
         )}
 
         {finished && queue.length > 0 && (
           <div className="result screen-in">
-            <h2>Round complete</h2>
+            <h2>{t.screens.review.roundComplete}</h2>
             <div className="gain">{cleared}/{queue.length}</div>
             <div className="row center">
               <a className={left ? "btn ghost" : "btn"} href={href.map(course.id)}>{course.title}</a>
-              {left > 0 && <button type="button" className="btn" autoFocus onClick={again}>Another round</button>}
+              {left > 0 && <button type="button" className="btn" autoFocus onClick={again}>{t.screens.review.anotherRound}</button>}
             </div>
           </div>
         )}

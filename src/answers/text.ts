@@ -1,4 +1,5 @@
 import type { SavedAnswer } from "../../shared/api-types";
+import { locale, t } from "../i18n";
 
 /** Inserts `chunk` at `pos`, adding a space on either side when it would glue to a word. Returns the new text and caret. */
 export function insertAt(text: string, pos: number, chunk: string): { text: string; pos: number } {
@@ -15,17 +16,17 @@ export function insertAt(text: string, pos: number, chunk: string): { text: stri
 export const sourceOf = (typed: boolean, dictated: boolean): SavedAnswer["source"] =>
   typed && dictated ? "mixed" : dictated ? "dictated" : "typed";
 
-export const SOURCE_LABEL: Record<SavedAnswer["source"], string> = { typed: "Typed", dictated: "Dictated", mixed: "Mixed" };
+export const SOURCE_LABEL: Record<SavedAnswer["source"], string> = { typed: t.answers.typed, dictated: t.answers.dictated, mixed: t.answers.mixed };
 
 export const SELF_RATINGS = [
-  { label: "Got it", score: 9 },
-  { label: "Partly", score: 6 },
-  { label: "Missed it", score: 2 },
+  { label: t.answers.gotIt, score: 9 },
+  { label: t.answers.partly, score: 6 },
+  { label: t.answers.missedIt, score: 2 },
 ] as const;
 
 export const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
-export const fmtDate = (iso: string, lang?: string) =>
+export const fmtDate = (iso: string, lang: string = locale) =>
   new Date(iso).toLocaleString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Mean of the numbers, rounded to one decimal; null when empty. */

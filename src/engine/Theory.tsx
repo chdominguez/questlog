@@ -17,6 +17,7 @@ import { Jump } from "./Jump";
 import { dispatch, getProgress, useProgress } from "./store";
 import { useTheoryCard } from "../narration/card";
 import "./engine.css";
+import { t } from "../i18n";
 
 export function Block({ b }: { b: TheoryBlock }) {
   switch (b.kind) {
@@ -80,7 +81,7 @@ export function Theory({ cards, onDone, onEnd, level }: { cards: TheoryCard[]; o
   useEffect(() => { if (level && !getProgress().seen.includes(`${level}#${i}`)) dispatch({ type: "seen", card: `${level}#${i}` }); }, [level, i]);
   if (!card) return null;
   return (
-    <section className="theory" aria-label="Theory">
+    <section className="theory" aria-label={t.engine.theory}>
       <article key={i} className="card theory-card screen-in">
         <div className="card-head">
           <h2>{card.title}</h2>
@@ -90,17 +91,17 @@ export function Theory({ cards, onDone, onEnd, level }: { cards: TheoryCard[]; o
         <Sources sources={card.sources} />
       </article>
       <div className="theory-nav">
-        <button type="button" className="btn ghost" onClick={() => goTo(i - 1)} disabled={i === 0}>Previous</button>
-        <div className="dots" role="tablist" aria-label="Cards">
+        <button type="button" className="btn ghost" onClick={() => goTo(i - 1)} disabled={i === 0}>{t.engine.previous}</button>
+        <div className="dots" role="tablist" aria-label={t.engine.cards}>
           {cards.map((c, k) => (
             <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={c.title}
               className={k === i ? "on" : k < i || done(k) ? "seen" : ""} onClick={() => goTo(k)} />
           ))}
         </div>
-        <Jump label="Cards" className="count-label" up items={cards.map((c, k) => ({ label: c.title, mark: done(k) ? "ok" : null }))} current={i} onPick={goTo}>
+        <Jump label={t.engine.cards} className="count-label" up items={cards.map((c, k) => ({ label: c.title, mark: done(k) ? "ok" : null }))} current={i} onPick={goTo}>
           {i + 1}/{cards.length}
         </Jump>
-        <button type="button" className="btn" onClick={next} autoFocus>{last ? "Start challenges" : "Next"}</button>
+        <button type="button" className="btn" onClick={next} autoFocus>{last ? t.engine.startChallenges : t.engine.next}</button>
       </div>
     </section>
   );

@@ -8,6 +8,7 @@ import { courseById, levelByKey } from "../course/registry";
 import { typingTarget } from "../engine/Theory";
 import { mmss } from "../answers/text";
 import { isDemo, isNative } from "../platform";
+import { t } from "../i18n";
 import { audioSrc, getNarration, jobStatus, unlockNarration } from "./api";
 import { backgroundAudio } from "./background";
 import { useTheoryCard } from "./card";
@@ -200,32 +201,32 @@ function Player({ course, level }: { course: string; level: string }) {
 
   return (
     <div className="narr">
-      {phase === "locked" && <CostButton action="narration" label="Listen" className="btn ghost" onPress={listen} />}
-      {(phase === "preparing" || (phase === "ready" && !playable)) && <button type="button" className="btn ghost" disabled aria-busy="true">Preparing audio</button>}
+      {phase === "locked" && <CostButton action="narration" label={t.narration.listen} className="btn ghost" onPress={listen} />}
+      {(phase === "preparing" || (phase === "ready" && !playable)) && <button type="button" className="btn ghost" disabled aria-busy="true">{t.narration.preparing}</button>}
       {phase === "failed" && (
         <>
-          <p className="wa-error" role="alert">Audio failed{refunded && me?.credits ? ` · ${me.credits.costs.narration} credits refunded` : ""}</p>
-          <CostButton action="narration" label="Retry" className="btn ghost" onPress={listen} />
+          <p className="wa-error" role="alert">{t.narration.audioFailed}{refunded && me?.credits ? ` · ${t.narration.refunded(me.credits.costs.narration)}` : ""}</p>
+          <CostButton action="narration" label={t.common.retry} className="btn ghost" onPress={listen} />
         </>
       )}
       {phase === "playError" && (
         <>
-          <p className="wa-error" role="alert">Couldn't play audio</p>
-          <button type="button" className="btn ghost" onClick={() => { keepPlaying.current = true; setPhase("ready"); }}>Retry</button>
+          <p className="wa-error" role="alert">{t.narration.playFailed}</p>
+          <button type="button" className="btn ghost" onClick={() => { keepPlaying.current = true; setPhase("ready"); }}>{t.common.retry}</button>
         </>
       )}
       {phase === "ready" && playable && (
         <div className="narr-bar">
-          <button type="button" className="iconbtn" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+          <button type="button" className="iconbtn" aria-label={playing ? t.narration.pause : t.narration.play} onClick={toggle}>
             {playing ? <Pause weight="fill" aria-hidden /> : <Play weight="fill" aria-hidden />}
           </button>
           <input
             type="range" className="narr-pos" min={0} max={total || 0} step="any" value={Math.min(offset + pos, total || 0)}
-            aria-label="Position" aria-valuetext={`${time(offset + pos)} of ${time(total)}`}
+            aria-label={t.narration.position} aria-valuetext={t.narration.positionText(time(offset + pos), time(total))}
             onChange={(e) => scrub(Number(e.target.value))}
           />
           <span className="narr-time">{time(offset + pos)} / {time(total)}</span>
-          <button type="button" className="btn ghost narr-rate" aria-label={`Speed ${rate}x`} onClick={() => {
+          <button type="button" className="btn ghost narr-rate" aria-label={t.narration.speed(rate)} onClick={() => {
             const r = nextRate(rate);
             setRate(r);
             if (audio.current) audio.current.defaultPlaybackRate = audio.current.playbackRate = r;
