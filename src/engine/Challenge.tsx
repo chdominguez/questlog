@@ -19,15 +19,14 @@ import { gradeMulti } from "./grade";
 import { react, say } from "../questie/Questie";
 import { ReportButton } from "../library/ReportButton";
 import "./engine.css";
+import { t } from "../i18n";
 
 type Of<T extends Challenge["type"]> = Extract<Challenge, { type: T }>;
 type Answer = (correct: boolean) => void;
 
-export const KICKER: Record<Challenge["type"], string> = {
-  quiz: "Quiz", multi: "Select all", order: "Put in order", bug: "Find the bug", cloze: "Fill the blanks", written: "Written answer", kata: "Kata", match: "Match", sort: "Sort", flashcard: "Flashcard",
-};
+export const KICKER: Record<Challenge["type"], string> = t.engine.kicker;
 export const kicker = (c: Challenge) =>
-  c.type === "multi" && c.style === "truefalse" ? "True or false" : c.type === "written" && c.board ? "Whiteboard" : KICKER[c.type];
+  c.type === "multi" && c.style === "truefalse" ? t.engine.kicker.trueFalse : c.type === "written" && c.board ? t.engine.kicker.whiteboard : KICKER[c.type];
 
 /** Records a result in the store, plays feedback sound and returns XP gained. */
 function report(c: Challenge, result: Result, easy?: boolean): number {
@@ -108,7 +107,7 @@ function Multi({ c, done, onAnswer }: { c: Of<"multi">; done: boolean; onAnswer:
       </div>
       {!done && (
         <div className="row end">
-          <button type="button" className="btn" disabled={!sel.length} onClick={check}>Check</button>
+          <button type="button" className="btn" disabled={!sel.length} onClick={check}>{t.engine.check}</button>
         </div>
       )}
     </>
@@ -140,15 +139,15 @@ function Order({ c, done, onAnswer }: { c: Of<"order">; done: boolean; onAnswer:
             <span className="n">{pos + 1}</span>
             <Md text={c.steps[step]} inline />
             <span className="mv">
-              <button type="button" aria-label="Move up" disabled={done || pos === 0} onClick={() => move(pos, pos - 1)}><CaretUp aria-hidden /></button>
-              <button type="button" aria-label="Move down" disabled={done || pos === items.length - 1} onClick={() => move(pos, pos + 1)}><CaretDown aria-hidden /></button>
+              <button type="button" aria-label={t.engine.moveUp} disabled={done || pos === 0} onClick={() => move(pos, pos - 1)}><CaretUp aria-hidden /></button>
+              <button type="button" aria-label={t.engine.moveDown} disabled={done || pos === items.length - 1} onClick={() => move(pos, pos + 1)}><CaretDown aria-hidden /></button>
             </span>
           </li>
         ))}
       </ol>
       {!done && (
         <div className="row end">
-          <button type="button" className="btn" onClick={() => onAnswer(items.every((s, i) => s === i))}>Check</button>
+          <button type="button" className="btn" onClick={() => onAnswer(items.every((s, i) => s === i))}>{t.engine.check}</button>
         </div>
       )}
     </>
@@ -200,7 +199,7 @@ function Match({ c, done, onResult }: { c: Of<"match">; done: boolean; onResult:
       </div>
       {!done && (
         <div className="row end">
-          <button type="button" className="btn" disabled={link.some((r) => r === null)} onClick={() => onResult(gradeMatch(link as number[]))}>Check</button>
+          <button type="button" className="btn" disabled={link.some((r) => r === null)} onClick={() => onResult(gradeMatch(link as number[]))}>{t.engine.check}</button>
         </div>
       )}
     </>
@@ -222,7 +221,7 @@ function Sort({ c, done, onResult }: { c: Of<"sort">; done: boolean; onResult: (
   return (
     <>
       {!done && (
-        <div className="sort-pool" role="group" aria-label="Items">
+        <div className="sort-pool" role="group" aria-label={t.engine.items}>
           {loose.map((i) => (
             <button key={i} type="button" className={`sort-item${sel === i ? " sel" : ""}`} aria-pressed={sel === i} onClick={() => setSel(sel === i ? null : i)}>
               <Md text={c.items[i].text} inline />
@@ -251,7 +250,7 @@ function Sort({ c, done, onResult }: { c: Of<"sort">; done: boolean; onResult: (
       {!done && (
         <div className="row end">
           <button type="button" className="btn" disabled={loose.length > 0}
-            onClick={() => onResult(gradeSort(c.items, placed as number[]))}>Check</button>
+            onClick={() => onResult(gradeSort(c.items, placed as number[]))}>{t.engine.check}</button>
         </div>
       )}
     </>
@@ -261,7 +260,7 @@ function Sort({ c, done, onResult }: { c: Of<"sort">; done: boolean; onResult: (
 function Bug({ c, done, onAnswer }: { c: Of<"bug">; done: boolean; onAnswer: Answer }) {
   const [pick, setPick] = useState<number | null>(null);
   return (
-    <div className="code-pick" role="group" aria-label="Code lines">
+    <div className="code-pick" role="group" aria-label={t.engine.codeLines}>
       {c.lines.map((line, i) => {
         const state = pick === null ? "" : i === c.answer ? "right" : i === pick ? "wrong" : "";
         return (
@@ -302,12 +301,12 @@ function Cloze({ c, done, onResult }: { c: Of<"cloze">; done: boolean; onResult:
     if (c.bank) {
       return (
         <button key={i} type="button" className={`blank ${state}${active === i ? " on" : ""}`} disabled={done}
-          aria-label={vals[i] ? undefined : `Blank ${i + 1}`} onClick={() => (vals[i] ? set(i, "") : setActive(i))}>{vals[i] || "\u00a0"}</button>
+          aria-label={vals[i] ? undefined : t.engine.blank(i + 1)} onClick={() => (vals[i] ? set(i, "") : setActive(i))}>{vals[i] || "\u00a0"}</button>
       );
     }
     return (
       <input key={i} className={`blank ${state}`} value={vals[i]} disabled={done} size={Math.max(4, vals[i].length + 1)}
-        aria-label={`Blank ${i + 1}`} autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode="text" enterKeyHint="next"
+        aria-label={t.engine.blank(i + 1)} autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode="text" enterKeyHint="next"
         onChange={(e) => set(i, e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !done && vals.every(Boolean)) check(); }} />
     );
@@ -317,7 +316,7 @@ function Cloze({ c, done, onResult }: { c: Of<"cloze">; done: boolean; onResult:
     <>
       {c.lang ? <pre className="cloze code">{pieces}</pre> : <div className="cloze">{pieces}</div>}
       {c.bank && (
-        <div className="chips" role="group" aria-label="Word bank">
+        <div className="chips" role="group" aria-label={t.engine.wordBank}>
           {bank.map((w, i) => <button key={i} type="button" className="chip" disabled={done || used(w)} onClick={() => tap(w)}>{w}</button>)}
         </div>
       )}
@@ -328,7 +327,7 @@ function Cloze({ c, done, onResult }: { c: Of<"cloze">; done: boolean; onResult:
       )}
       {!done && (
         <div className="row end">
-          <button type="button" className="btn" disabled={!vals.every(Boolean)} onClick={check}>Check</button>
+          <button type="button" className="btn" disabled={!vals.every(Boolean)} onClick={check}>{t.engine.check}</button>
         </div>
       )}
     </>
@@ -357,7 +356,7 @@ export function Feedback({ c, result, xp = 0 }: { c: Challenge; result: Result; 
   const good = result === "ok";
   return (
     <div role="status" className={`feedback ${good ? "ok" : result === "partial" ? "mid" : "bad"}`}>
-      <strong>{good ? "Correct" : result === "partial" ? "Almost" : "Wrong"}{xp > 0 ? ` · +${xp} XP` : ""}</strong>
+      <strong>{good ? t.engine.correct : result === "partial" ? t.engine.almost : t.engine.wrong}{xp > 0 ? ` · +${xp} XP` : ""}</strong>
       {c.explain && <Md text={c.explain} />}
       {c.type === "match" && !good && <Md text={c.pairs.map((p) => `${p.left} → ${p.right}`).join("\n\n")} />}
       {c.type === "order" && !good && <Md text={c.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")} />}
@@ -368,7 +367,7 @@ export function Feedback({ c, result, xp = 0 }: { c: Challenge; result: Result; 
 interface Fx { kind: "ok" | "bad"; xp: number; n: number }
 
 /** One challenge: renders the right input, records the result, shows feedback and "next". */
-export function ChallengeCard({ c, levelId, onNext, onResult, nextLabel = "Next" }: {
+export function ChallengeCard({ c, levelId, onNext, onResult, nextLabel = t.engine.next }: {
   c: Challenge; levelId: string; onNext: () => void; onResult?: (r: Result) => void; nextLabel?: string;
 }) {
   const card = useProgress().cards[c.id];
@@ -418,12 +417,12 @@ export function ChallengeCard({ c, levelId, onNext, onResult, nextLabel = "Next"
       {showFeedback && result && <Feedback c={c} result={result} xp={xp} />}
       <div className="row end">
         {c.type === "kata" && !done && (
-          <button type="button" className="btn ghost" onClick={() => { report(c, "miss"); onResult?.("miss"); onNext(); }}>Skip</button>
+          <button type="button" className="btn ghost" onClick={() => { report(c, "miss"); onResult?.("miss"); onNext(); }}>{t.engine.skip}</button>
         )}
         {done && !queued && (
-          <button type="button" className="btn ghost" onClick={() => { dispatch({ type: "markReview", id: c.id, now: Date.now() }); play("click"); }}>Review later</button>
+          <button type="button" className="btn ghost" onClick={() => { dispatch({ type: "markReview", id: c.id, now: Date.now() }); play("click"); }}>{t.engine.reviewLater}</button>
         )}
-        {done && queued && <span className="tag">In review</span>}
+        {done && queued && <span className="tag">{t.engine.inReview}</span>}
         {done && <button type="button" className="btn" autoFocus onClick={() => { play("click"); onNext(); }}>{nextLabel}</button>}
       </div>
     </article>

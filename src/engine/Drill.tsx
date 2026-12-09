@@ -5,6 +5,7 @@ import { play } from "../audio/sfx";
 import { permutation } from "./shuffle";
 import { ladder } from "./drill";
 import { react } from "../questie/Questie";
+import { t } from "../i18n";
 
 type DrillBlock = Extract<TheoryBlock, { kind: "drill" }>;
 type Side = "l" | "r";
@@ -28,14 +29,14 @@ export function Drill({ b }: { b: DrillBlock }) {
   return (
     <div className="drill">
       <div className="drill-head">
-        <span className="qtype">Match</span>
+        <span className="qtype">{t.engine.match}</span>
         <span className="count-label">{r + 1}/{rounds.length}</span>
       </div>
       {b.prompt && <Md text={b.prompt} />}
       <Round key={`${r}-${attempt}`} pairs={b.pairs} round={round} fresh={fresh} locked={finished} onDone={onRound} />
       {finished && (
         <div className="row end">
-          <button type="button" className="btn ghost" onClick={again}>Again</button>
+          <button type="button" className="btn ghost" onClick={again}>{t.engine.again}</button>
         </div>
       )}
     </div>
@@ -82,7 +83,7 @@ function Round({ pairs, round, fresh, locked, onDone }: {
     return (
       <button key={pair} type="button" className={cls} disabled={done} aria-pressed={sel?.side === side && sel.pair === pair}
         onClick={() => tap(side, pair)}>
-        {side === "l" && pair === fresh && !done && <span className="tag drill-new">New</span>}
+        {side === "l" && pair === fresh && !done && <span className="tag drill-new">{t.engine.new}</span>}
         <Md text={side === "l" ? pairs[pair].left : pairs[pair].right} inline />
       </button>
     );

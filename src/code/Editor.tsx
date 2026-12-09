@@ -4,6 +4,7 @@ import { Editor as MonacoEditor, loader } from "@monaco-editor/react";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import TsWorker from "monaco-editor/language/typescript/ts.worker?worker";
 import { isDark, onTheme, token } from "../ui/theme";
+import { t } from "../i18n";
 
 self.MonacoEnvironment = {
   getWorker: (_id, label) => (label === "typescript" || label === "javascript" ? new TsWorker() : new EditorWorker()),
@@ -83,7 +84,7 @@ export default function Editor({ path, value, onChange, language = "typescript" 
         renderLineHighlight: "line",
         lineNumbersMinChars: 3,
         folding: false,
-        ariaLabel: "Code editor",
+        ariaLabel: t.code.codeEditor,
       }}
     />
   );

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ThemedToken } from "shiki/core";
 import type { CodeLang } from "../course/schema";
 import "./snippet.css";
+import { t } from "../i18n";
 
 export function Snippet({ lang, src, title, highlight = [] }: { lang: CodeLang; src: string; title?: string; highlight?: number[] }) {
   const code = src.replace(/\n$/, "");
@@ -33,7 +34,7 @@ export function Snippet({ lang, src, title, highlight = [] }: { lang: CodeLang; 
       <div className="snippet-bar">
         {title && <figcaption className="snippet-title">{title}</figcaption>}
         <button type="button" className="snippet-copy" onClick={copy}>
-          {copied ? "Copied" : "Copy"}
+          {copied ? t.code.copied : t.code.copy}
         </button>
       </div>
       <pre className="snippet-pre" tabIndex={0}>

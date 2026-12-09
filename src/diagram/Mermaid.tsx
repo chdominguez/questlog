@@ -2,6 +2,7 @@ import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } 
 import "./mermaid.css";
 import { minWidth, svgWidth } from "./svg";
 import { isDark, onTheme, token } from "../ui/theme";
+import { t } from "../i18n";
 
 type MermaidApi = typeof import("mermaid").default;
 
@@ -93,7 +94,7 @@ export function Mermaid({ src, caption }: { src: string; caption?: string }) {
     <figure className="mmd">
       {state.error ? (
         <div className="mmd-error" role="alert">
-          <p>Diagram error: {state.error}</p>
+          <p>{t.ui.diagramError(state.error)}</p>
           <pre>{src}</pre>
         </div>
       ) : state.svg ? (
@@ -101,7 +102,7 @@ export function Mermaid({ src, caption }: { src: string; caption?: string }) {
           className="mmd-svg"
           tabIndex={0}
           role="group"
-          aria-label={caption ?? "Diagram"}
+          aria-label={caption ?? t.ui.diagram}
           style={{ "--mmd-min": `${minWidth(svgWidth(state.svg))}px` } as CSSProperties}
           dangerouslySetInnerHTML={{ __html: state.svg }}
         />

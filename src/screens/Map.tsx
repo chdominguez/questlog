@@ -13,6 +13,7 @@ import { MapQuestie } from "../questie/Questie";
 import { ShareButton } from "../library/ShareButton";
 import { useSession } from "../auth/session";
 import "./screens.css";
+import { t } from "../i18n";
 
 const ROW = 184; // px per node row: orb + 3-line title + stars, so rows never overlap
 const XS = [50, 76, 50, 24]; // winding x positions, % of width
@@ -41,18 +42,18 @@ export function MapScreen({ course }: { course: Course }) {
         <div className="map-head">
           <h1>{course.title}</h1>
           <ShareButton courseId={course.id} />
-          {mock && <a className="btn ghost" href={href.mock(course.id)} onClick={() => play("click")}>{course.mock?.title ?? "Exam"}</a>}
+          {mock && <a className="btn ghost" href={href.mock(course.id)} onClick={() => play("click")}>{course.mock?.title ?? t.screens.map.exam}</a>}
           <button type="button" className="btn ghost" aria-pressed={done}
             onClick={() => {
               dispatch({ type: "complete", course: course.id, on: !done });
               if (!done) deleteReminder(course.id).catch(() => {});
               play("click");
-            }}>{done ? "Reopen" : "Mark completed"}</button>
+            }}>{done ? t.screens.map.reopen : t.screens.map.markCompleted}</button>
           <label className="switch">
             <input type="checkbox" role="switch" checked={p.unlockAll}
               onChange={(e) => { dispatch({ type: "unlockAll", on: e.target.checked }); play(e.target.checked ? "unlock" : "click"); }} />
             <span className="track" aria-hidden="true" />
-            Unlock all
+            {t.screens.map.unlockAll}
           </label>
         </div>
 
@@ -86,7 +87,7 @@ export function MapScreen({ course }: { course: Course }) {
                     {open ? (
                       <a href={href.level(course.id, l.id)} onClick={() => play("click")}>{inner}</a>
                     ) : (
-                      <button type="button" aria-disabled="true" aria-label={`${l.title}, locked`}
+                      <button type="button" aria-disabled="true" aria-label={t.screens.map.locked(l.title)}
                         onClick={() => { play("bad"); setDenied(l.id); }}>{inner}</button>
                     )}
                   </li>
@@ -99,13 +100,13 @@ export function MapScreen({ course }: { course: Course }) {
 
         {katas.length > 0 && (
           <section className="dojo" aria-labelledby="dojo-title">
-            <h2 id="dojo-title">Dojo</h2>
+            <h2 id="dojo-title">{t.screens.map.dojo}</h2>
             <ul className="dojo-list">
               {katas.map((k) => (
                 <li key={k.id}>
                   <a className="kata-chip" href={href.kata(course.id, k.id)} onClick={() => play("click")}>
                     <b>{k.title}</b>
-                    <span className={`diff d-${k.difficulty}`}>{k.difficulty}</span>
+                    <span className={`diff d-${k.difficulty}`}>{t.code.difficulty[k.difficulty]}</span>
                   </a>
                 </li>
               ))}

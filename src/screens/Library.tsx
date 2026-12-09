@@ -9,8 +9,9 @@ import { filterLibrary, isUserCourse, listLibrary, type LibraryFilter, type Libr
 import { href } from "../ui/route";
 import "../library/library.css";
 import "./screens.css";
+import { t } from "../i18n";
 
-const FILTERS: [LibraryFilter, string][] = [["all", "All"], ["questie", "Questie"], ["community", "Community"]];
+const FILTERS: [LibraryFilter, string][] = [["all", t.screens.library.all], ["questie", "Questie"], ["community", t.screens.library.community]];
 
 /** Bundled courses plus approved user courses, searched and filtered on the client. */
 export function LibraryScreen() {
@@ -40,15 +41,15 @@ export function LibraryScreen() {
     <>
       <Hud />
       <section className="home screen-in lib-search">
-        <h1>Library</h1>
-        <input className="scr-input" type="search" aria-label="Search courses" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <h1>{t.screens.library.title}</h1>
+        <input className="scr-input" type="search" aria-label={t.screens.library.searchCourses} placeholder={t.screens.library.search} value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="lib-tabs">
           {FILTERS.map(([f, label]) => (
             <button key={f} type="button" className={filter === f ? "btn" : "btn ghost"} aria-pressed={filter === f} onClick={() => setFilter(f)}>{label}</button>
           ))}
         </div>
-        <p className="sr" role="status">{query ? `${shown.length} ${shown.length === 1 ? "course" : "courses"}` : ""}</p>
-        {failed && <p className="scr-empty" role="alert">Couldn't load library <button type="button" className="btn ghost" onClick={load}>Retry</button></p>}
+        <p className="sr" role="status">{query ? t.screens.library.count(shown.length) : ""}</p>
+        {failed && <p className="scr-empty" role="alert">{t.screens.library.couldntLoad} <button type="button" className="btn ghost" onClick={load}>{t.common.retry}</button></p>}
         <ul className="home-courses">
           {shown.map((c) => {
             const a = art(c.id);
@@ -61,14 +62,14 @@ export function LibraryScreen() {
                   <span className="course-body">
                     <b>{c.title}</b>
                     {c.summary && <span className="course-summary">{c.summary}</span>}
-                    <span className="course-meta">{c.levels} levels · {c.author}{c.cited && <span className="tag">Cited</span>}</span>
+                    <span className="course-meta">{t.screens.library.levels(c.levels)} · {c.author}{c.cited && <span className="tag">{t.screens.library.cited}</span>}</span>
                   </span>
                 </a>
               </li>
             );
           })}
         </ul>
-        {shown.length === 0 && <p className="scr-empty">{items.length ? "No matches" : "No courses"}</p>}
+        {shown.length === 0 && <p className="scr-empty">{items.length ? t.screens.library.noMatches : t.screens.library.noCourses}</p>}
       </section>
     </>
   );

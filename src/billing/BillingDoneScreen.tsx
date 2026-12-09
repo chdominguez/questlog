@@ -3,6 +3,7 @@ import type { FulfillResult } from "../../shared/api-types";
 import { ApiError } from "../api";
 import { loadMe, setBalance } from "../auth/session";
 import { Hud } from "../engine/Hud";
+import { t } from "../i18n";
 import { Questie } from "../questie/Questie";
 import { checkoutReturn, fulfill } from "./api";
 import { num } from "./format";
@@ -12,8 +13,8 @@ import "./billing.css";
 
 type View = "confirming" | "subscribed" | "added" | "processing" | "unpaid" | "timeout" | "missing";
 const TITLE: Record<View, string> = {
-  confirming: "Confirming payment…", subscribed: "Subscribed", added: "Credits added", processing: "Payment processing",
-  unpaid: "Payment not completed", timeout: "Still confirming", missing: "Payment not found",
+  confirming: t.billing.confirming, subscribed: t.billing.subscribed, added: t.billing.creditsAdded, processing: t.billing.processing,
+  unpaid: t.billing.unpaid, timeout: t.billing.stillConfirming, missing: t.billing.notFound,
 };
 const MOOD = { confirming: "think", subscribed: "cheer", added: "happy" } as const;
 const POLL_MS = 20_000;
@@ -62,13 +63,13 @@ export function BillingDoneScreen() {
       <div className="scr billing-done" aria-busy={view === "confirming" || undefined}>
         <Questie mood={MOOD[view as keyof typeof MOOD] ?? "idle"} />
         <div aria-live="polite"><h1 ref={title} tabIndex={-1}>{TITLE[view]}</h1></div>
-        {paid && res && <p>+{num(res.credited)} credits · Balance {num(res.balance)}</p>}
-        {view === "processing" && <p>Credits added when payment clears</p>}
+        {paid && res && <p>{t.billing.added(num(res.credited), num(res.balance))}</p>}
+        {view === "processing" && <p>{t.billing.addedWhenCleared}</p>}
         {view !== "confirming" && (
           <div className="row center">
-            {view === "unpaid" && <button type="button" className="btn" onClick={() => openTopUp()}>Try again</button>}
-            {view === "timeout" && <button type="button" className="btn" onClick={() => setRound((n) => n + 1)}>Refresh</button>}
-            <button type="button" className={view === "unpaid" || view === "timeout" ? "btn ghost" : "btn"} onClick={done}>Continue</button>
+            {view === "unpaid" && <button type="button" className="btn" onClick={() => openTopUp()}>{t.billing.tryAgain}</button>}
+            {view === "timeout" && <button type="button" className="btn" onClick={() => setRound((n) => n + 1)}>{t.billing.refresh}</button>}
+            <button type="button" className={view === "unpaid" || view === "timeout" ? "btn ghost" : "btn"} onClick={done}>{t.billing.continue}</button>
           </div>
         )}
       </div>

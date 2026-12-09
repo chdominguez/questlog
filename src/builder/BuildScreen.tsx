@@ -12,11 +12,11 @@ import "../answers/answers.css";
 import "../screens/screens.css";
 import "../screens/profile.css";
 import "./builder.css";
+import { courseLang, t } from "../i18n";
 
 export const ACTION = { topic: "course_topic", files: "course_files", web: "course_web" } as const;
-const MODES: [Mode, string][] = [["topic", "Topic"], ["files", "Files"], ["web", "Web research"]];
-const LEVELS: [SkillLevel, string][] = [["beginner", "Beginner"], ["intermediate", "Intermediate"], ["advanced", "Advanced"]];
-const lang = () => (typeof navigator !== "undefined" && /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(navigator.language) ? navigator.language : "en");
+const MODES: [Mode, string][] = [["topic", t.builder.topic], ["files", t.builder.files], ["web", t.builder.web]];
+const LEVELS: [SkillLevel, string][] = [["beginner", t.builder.beginner], ["intermediate", t.builder.intermediate], ["advanced", t.builder.advanced]];
 const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
 
 const onlineSub = (f: () => void) => { addEventListener("online", f); addEventListener("offline", f); return () => { removeEventListener("online", f); removeEventListener("offline", f); }; };
@@ -35,9 +35,9 @@ export function useStartBuild() {
       go(href.job(jobId));
     } catch (e) {
       const code = e instanceof ApiError ? e.body.code : undefined;
-      if (code === "topic_too_broad") setError({ message: "Topic too broad", suggestions: (e as ApiError).body.suggestions as string[] ?? [] });
+      if (code === "topic_too_broad") setError({ message: t.builder.topicTooBroad, suggestions: (e as ApiError).body.suggestions as string[] ?? [] });
       else if (code === "job_limit" && typeof (e as ApiError).body.jobId === "string") go(href.job((e as ApiError).body.jobId as string));
-      else if (code !== "insufficient_credits") setError({ message: failReason(code) ?? "Couldn't start build" });
+      else if (code !== "insufficient_credits") setError({ message: failReason(code) ?? t.builder.couldntStart });
       setBusy(false);
     }
   }
@@ -56,8 +56,8 @@ export function TopicField({ value, onChange, error, suggestions, onPick, onEnte
   const id = useId();
   return (
     <div className="build-field">
-      <label className="profile-field">Topic
-        <input className="scr-input" value={value} placeholder="Rust ownership and borrowing" maxLength={400} aria-invalid={!!error || undefined} aria-describedby={error ? id : undefined}
+      <label className="profile-field">{t.builder.topic}
+        <input className="scr-input" value={value} placeholder={t.builder.topicPlaceholder} maxLength={400} aria-invalid={!!error || undefined} aria-describedby={error ? id : undefined}
           onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEnter?.(); } }} />
       </label>
       {error && <p id={id} className="wa-error" role="alert">{error}</p>}
@@ -74,7 +74,7 @@ export function LevelField({ value, onChange }: { value: SkillLevel; onChange(v:
   const name = useId();
   return (
     <fieldset className="build-levels">
-      <legend>Level</legend>
+      <legend>{t.builder.level}</legend>
       {LEVELS.map(([v, label]) => (
         <label key={v}><input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} /> {label}</label>
       ))}
@@ -86,8 +86,8 @@ export function LevelField({ value, onChange }: { value: SkillLevel; onChange(v:
 export function BuildButton({ mode, busy, uploading, onPress }: { mode: Mode; busy: boolean; uploading?: boolean; onPress(): void }) {
   const online = useOnline();
   const free = useFree(mode);
-  if (uploading || !online) return <button type="button" className="btn" disabled>{uploading ? "Uploading…" : "Offline"}</button>;
-  return <CostButton action={ACTION[mode]} label="Build course" free={free} busy={busy} onPress={onPress} />;
+  if (uploading || !online) return <button type="button" className="btn" disabled>{uploading ? t.builder.uploading : t.builder.offline}</button>;
+  return <CostButton action={ACTION[mode]} label={t.builder.buildCourse} free={free} busy={busy} onPress={onPress} />;
 }
 
 /** Clicks the build button inside `el` (cost confirm included). */
@@ -124,10 +124,10 @@ function Files({ rows, setRows, url, setUrl, error, urlError, setUrlError, limit
   return (
     <>
       <div className="build-field">
-        <span className="profile-field" id={`${errId}-l`}>Files</span>
+        <span className="profile-field" id={`${errId}-l`}>{t.builder.files}</span>
         <div className="build-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}>
-          <button type="button" className="btn ghost" aria-describedby={shown ? errId : undefined} onClick={() => input.current?.click()}>Add files</button>
-          <span>or drop here</span>
+          <button type="button" className="btn ghost" aria-describedby={shown ? errId : undefined} onClick={() => input.current?.click()}>{t.builder.addFiles}</button>
+          <span>{t.builder.orDrop}</span>
           <input ref={input} type="file" multiple hidden accept=".pdf,.md,.txt,text/markdown,text/plain,application/pdf" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
         </div>
         {shown && <p id={errId} className="wa-error" role="alert">{shown}</p>}
@@ -137,19 +137,19 @@ function Files({ rows, setRows, url, setUrl, error, urlError, setUrlError, limit
               <li key={r.key}>
                 <span className="build-file-name">{r.name}</span>
                 <span className="build-file-size">{size(r.bytes)}</span>
-                {r.status === "uploading" && <span className="bar build-busy" role="progressbar" aria-label={`Uploading ${r.name}`}><span /></span>}
-                {r.status === "done" && <Check weight="bold" className="build-ok" aria-label="Uploaded" />}
-                {r.status === "failed" && <><span className="pill pill-bad">Upload failed</span>{r.file && <button type="button" className="btn quiet" onClick={() => upload(r)}>Retry</button>}</>}
-                <button type="button" className="iconbtn" aria-label={`Remove ${r.name}`} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><X aria-hidden /></button>
+                {r.status === "uploading" && <span className="bar build-busy" role="progressbar" aria-label={t.builder.uploadingFile(r.name)}><span /></span>}
+                {r.status === "done" && <Check weight="bold" className="build-ok" aria-label={t.builder.uploaded} />}
+                {r.status === "failed" && <><span className="pill pill-bad">{t.builder.uploadFailed}</span>{r.file && <button type="button" className="btn quiet" onClick={() => upload(r)}>{t.common.retry}</button>}</>}
+                <button type="button" className="iconbtn" aria-label={t.builder.removeFile(r.name)} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><X aria-hidden /></button>
               </li>
             ))}
           </ul>
         )}
       </div>
       <div className="build-field">
-        <label className="profile-field">URL or repo
+        <label className="profile-field">{t.builder.urlOrRepo}
           <input className="scr-input" type="url" inputMode="url" value={url} placeholder="https://" aria-invalid={!!urlError || undefined} aria-describedby={urlError ? urlErrId : undefined}
-            onChange={(e) => { setUrl(e.target.value); setUrlError(null); }} onBlur={() => setUrlError(url.trim() && !fullUrl(url.trim()) ? "Enter a full URL" : null)} />
+            onChange={(e) => { setUrl(e.target.value); setUrlError(null); }} onBlur={() => setUrlError(url.trim() && !fullUrl(url.trim()) ? t.builder.enterFullUrl : null)} />
         </label>
         {urlError && <p id={urlErrId} className="wa-error" role="alert">{urlError}</p>}
       </div>
@@ -189,7 +189,7 @@ export function BuildScreen() {
     const p = checkForm(form);
     setFieldError(p);
     if (p) { panel.current?.querySelector<HTMLElement>(p.field === "topic" ? "input" : p.field === "url" ? "input[type=url]" : ".build-drop button")?.focus(); return; }
-    start(toRequest(form, lang()), form.files.flatMap((r) => (r.status === "done" && r.id ? [{ id: r.id, name: r.name, bytes: r.bytes }] : [])));
+    start(toRequest(form, courseLang), form.files.flatMap((r) => (r.status === "done" && r.id ? [{ id: r.id, name: r.name, bytes: r.bytes }] : [])));
   };
   const onTabKey = (e: KeyboardEvent, i: number) => {
     const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? MODES.length - 1 : null;
@@ -200,7 +200,7 @@ export function BuildScreen() {
     tabs.current[j]?.focus();
   };
   const topicError = fieldError?.field === "topic" ? fieldError.message
-    : form.mode !== "files" && form.topic[form.mode].length > 200 ? "Use 200 characters or fewer"
+    : form.mode !== "files" && form.topic[form.mode].length > 200 ? t.builder.useCharsOrFewer(200)
     : error?.suggestions ? error.message : null;
   const pick = (s: string) => { set({ topic: { ...form.topic, [form.mode]: s } }); panel.current?.querySelector<HTMLElement>(".build-actions button")?.focus(); };
 
@@ -218,13 +218,13 @@ export function BuildScreen() {
       <Hud />
       <div className="scr build">
         <div className="scr-head">
-          <a className="back" href={href.home()} aria-label="Courses"><ArrowLeft aria-hidden /></a>
-          <h1 id={headId} ref={h1} tabIndex={-1}>New course</h1>
+          <a className="back" href={href.home()} aria-label={t.builder.courses}><ArrowLeft aria-hidden /></a>
+          <h1 id={headId} ref={h1} tabIndex={-1}>{t.builder.newCourse}</h1>
         </div>
         {running && (
           <div className="card build-running">
-            <span>{running.title || "Course"} · Building</span>
-            <a className="btn ghost" href={href.job(running.id)}>View</a>
+            <span>{running.title || t.builder.course} · {t.builder.building}</span>
+            <a className="btn ghost" href={href.job(running.id)}>{t.builder.view}</a>
           </div>
         )}
         <div className="build-tabs" role="tablist" aria-labelledby={headId}>

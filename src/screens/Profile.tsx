@@ -11,12 +11,13 @@ import { href } from "../ui/route";
 import { ProfileBilling } from "../billing/ProfileBilling";
 import { AdminLink } from "../library/AdminLink";
 import { AccountSection } from "../auth/AccountSection";
+import { LANGS, lang, setLang, t, type Lang } from "../i18n";
 import "../answers/answers.css";
 import "./screens.css";
 import "./profile.css";
 
 const FIELDS = [
-  ["name", "Name", 100], ["title", "Title", 100], ["location", "Location", 100], ["link", "Link", 300],
+  ["name", t.screens.profile.name, 100], ["title", t.screens.profile.jobTitle, 100], ["location", t.screens.profile.location, 100], ["link", t.screens.profile.link, 300],
 ] as const;
 
 function Reminders({ user }: { user: string }) {
@@ -47,21 +48,21 @@ function Reminders({ user }: { user: string }) {
   if (!state || state === "unsupported") return null;
   return (
     <section className="profile-reminders">
-      <h2>Reminders</h2>
-      {state === "install" && <p className="wa-notice">Share → Add to Home Screen</p>}
-      {state === "denied" && <p className="wa-notice">Notifications are blocked</p>}
+      <h2>{t.screens.profile.reminders}</h2>
+      {state === "install" && <p className="wa-notice">{t.screens.profile.install}</p>}
+      {state === "denied" && <p className="wa-notice">{t.screens.profile.blocked}</p>}
       {state === "denied" && isNative && (
-        <button type="button" className="btn quiet" onClick={() => { void import("../native/index").then((n) => n.openSettings()).catch(() => {}); }}>Open settings</button>
+        <button type="button" className="btn quiet" onClick={() => { void import("../native/index").then((n) => n.openSettings()).catch(() => {}); }}>{t.screens.profile.openSettings}</button>
       )}
-      {state === "off" && <button type="button" className="btn" onClick={enable}>Enable notifications</button>}
-      {failed && <p className="wa-notice" role="alert">Couldn't save</p>}
+      {state === "off" && <button type="button" className="btn" onClick={enable}>{t.screens.profile.enable}</button>}
+      {failed && <p className="wa-notice" role="alert">{t.common.couldntSave}</p>}
       {state === "on" && visibleTo(user).filter((c) => !completed.includes(c.id)).map((c) => (
         <div key={c.id} className="profile-reminder">
           {/* button outside the label: a tap inside the label reopens the time picker on iOS */}
           <label className="profile-field">{c.title}
             <input type="time" className="scr-input" value={mine[c.id]?.time ?? ""} onChange={(e) => set(c.id, c.title, e.target.value)} />
           </label>
-          {mine[c.id] && <button type="button" className="btn ghost" onClick={() => set(c.id, c.title, "")}>Remove</button>}
+          {mine[c.id] && <button type="button" className="btn ghost" onClick={() => set(c.id, c.title, "")}>{t.common.remove}</button>}
         </div>
       ))}
     </section>
@@ -90,8 +91,8 @@ export function ProfileScreen() {
   async function save() {
     if (!form || busy) return;
     setBusy(true);
-    try { setForm(await saveProfile(form)); setNotice("Saved"); }
-    catch (e) { setNotice(e instanceof ApiError && e.status === 400 ? e.message : "Couldn't save"); }
+    try { setForm(await saveProfile(form)); setNotice(t.common.saved); }
+    catch (e) { setNotice(e instanceof ApiError && e.status === 400 ? e.message : t.common.couldntSave); }
     finally { setBusy(false); }
   }
 
@@ -100,27 +101,34 @@ export function ProfileScreen() {
     <Hud />
     <div className="scr">
       <div className="scr-head">
-        <a className="back" href={href.home()} aria-label="Home"><ArrowLeft aria-hidden /></a>
-        <h1>Profile</h1>
+        <a className="back" href={href.home()} aria-label={t.common.home}><ArrowLeft aria-hidden /></a>
+        <h1>{t.screens.profile.title}</h1>
       </div>
-      {error && <p className="scr-empty" role="alert">Couldn't load profile</p>}
+      {error && <p className="scr-empty" role="alert">{t.screens.profile.couldntLoad}</p>}
       {form && (
         <form className="profile-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-          <label className="profile-field">Email<input className="scr-input" value={email} readOnly /></label>
+          <label className="profile-field">{t.screens.profile.email}<input className="scr-input" value={email} readOnly /></label>
           {FIELDS.map(([k, label, max]) => (
             <label key={k} className="profile-field">{label}
               <input className="scr-input" maxLength={max} value={form[k]} onChange={edit(k)} />
             </label>
           ))}
-          <label className="profile-field">Bio
+          <label className="profile-field">{t.screens.profile.bio}
             <textarea className="scr-input profile-bio" maxLength={2000} value={form.bio} onChange={edit("bio")} />
           </label>
           {notice && <p className="wa-notice" role="status">{notice}</p>}
-          <div className="wa-actions"><button type="submit" className="btn" disabled={busy}>Save</button></div>
+          <div className="wa-actions"><button type="submit" className="btn" disabled={busy}>{t.common.save}</button></div>
         </form>
       )}
       <ProfileBilling />
       {email && <Reminders user={email} />}
+      <section className="profile-reminders">
+        <label className="profile-field">{t.common.language}
+          <select className="scr-input" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+            {Object.entries(LANGS).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
+        </label>
+      </section>
       <AdminLink />
       <AccountSection />
     </div>

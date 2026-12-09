@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { CourseStatus, FlagInput, ReviewQueue, UserCourseMeta } from "../../shared/api-types";
 import { call } from "../api";
 import { isDemo } from "../platform";
+import { t } from "../i18n";
 
 const post = <T>(path: string, body?: unknown) =>
   call<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
@@ -55,7 +56,7 @@ export const reject = (m: Pick<UserCourseMeta, "id" | "version">, note: string) 
 export const resolveFlag = (id: string) => post<void>(`/admin/flags/${encodeURIComponent(id)}/resolve`);
 
 export const STATUS_LABEL: Record<CourseStatus, string> = {
-  private: "Private", link: "Link", pending: "In review", public: "In library", rejected: "Rejected",
+  private: t.library.status.private, link: t.library.status.link, pending: t.library.status.pending, public: t.library.status.public, rejected: t.library.status.rejected,
 };
 export const STATUS_PILL: Record<CourseStatus, string> = {
   private: "pill", link: "pill", pending: "pill pill-mid", public: "pill pill-ok", rejected: "pill pill-bad",

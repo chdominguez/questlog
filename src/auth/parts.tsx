@@ -6,6 +6,7 @@ import { go } from "../ui/route";
 import { getAuthClient, loadMe } from "./session";
 import { attempt } from "./messages";
 import "./auth.css";
+import { t } from "../i18n";
 
 /** Full-page frame for the sign-in screens: mascot, focused h1, content. */
 export function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
@@ -43,12 +44,12 @@ export function PasswordField(props: Omit<FieldProps, "type" | "extra">) {
   const id = useId();
   return (
     <Field {...props} id={id} type={show ? "text" : "password"}
-      extra={<button type="button" className="btn quiet auth-show" aria-pressed={show} aria-controls={id} onClick={() => setShow((s) => !s)}>{show ? "Hide" : "Show"}</button>} />
+      extra={<button type="button" className="btn quiet auth-show" aria-pressed={show} aria-controls={id} onClick={() => setShow((s) => !s)}>{show ? t.auth.hide : t.auth.show}</button>} />
   );
 }
 
 export function Legal() {
-  return <p className="auth-legal"><a href={`${SITE_URL}/terms`}>Terms</a> · <a href={`${SITE_URL}/privacy`}>Privacy</a></p>;
+  return <p className="auth-legal"><a href={`${SITE_URL}/terms`}>{t.auth.terms}</a> · <a href={`${SITE_URL}/privacy`}>{t.auth.privacy}</a></p>;
 }
 
 export interface Methods { google: boolean; apple: boolean; magicLink: boolean }
@@ -84,7 +85,7 @@ export function SocialButtons({ next, onError }: { next?: string; onError(msg: s
   async function start(provider: Provider) {
     setBusy(true);
     onError("");
-    const failed = () => onError(`${NAME[provider]} sign-in failed`);
+    const failed = () => onError(t.auth.providerFailed(NAME[provider]));
     try {
       if (isNative) {
         const t = await (await import("../native/social")).idToken(provider);
@@ -105,9 +106,9 @@ export function SocialButtons({ next, onError }: { next?: string; onError(msg: s
   return (
     <>
       {list.map((p) => (
-        <button key={p} type="button" className="btn ghost" disabled={busy} onClick={() => start(p)}>Continue with {NAME[p]}</button>
+        <button key={p} type="button" className="btn ghost" disabled={busy} onClick={() => start(p)}>{t.auth.continueWith(NAME[p])}</button>
       ))}
-      <div className="auth-or" aria-hidden="true">or</div>
+      <div className="auth-or" aria-hidden="true">{t.auth.or}</div>
     </>
   );
 }
