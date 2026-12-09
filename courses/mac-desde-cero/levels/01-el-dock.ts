@@ -47,7 +47,7 @@ const level: Level = {
         { left: "Mail", right: "El correo" },
         { left: "Ajustes del Sistema", right: "La configuración del Mac" },
       ],
-      explain: "Finder guarda tus archivos, Safari abre páginas web, Mail lleva el correo y en Ajustes del Sistema se cambia la configuración.",
+      explain: "En el Dock, Finder es la carita azul y Ajustes del Sistema, el engranaje.",
     },
     {
       id: "el-dock-boton-rojo",
@@ -60,7 +60,7 @@ const level: Level = {
         "El Mac se ha quedado colgado.",
       ],
       answer: 0,
-      explain: "El botón rojo cierra la ventana, no la app. El puntito dice que sigue abierta; con ⌘ Cmd + Q sales del todo.",
+      explain: "El botón rojo cierra la ventana, no la app. Mientras quede el puntito, la app sigue abierta.",
     },
   ],
 };

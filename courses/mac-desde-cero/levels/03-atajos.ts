@@ -56,7 +56,7 @@ const level: Level = {
         "Suelta el botón.",
         "Abre la captura en el Escritorio.",
       ],
-      explain: "⌘ + ⇧ + 4 te da la cruz, arrastras, sueltas y la captura queda en el Escritorio.",
+      explain: "Si te arrepientes antes de soltar, pulsa Esc y no se guarda nada.",
     },
   ],
 };
