@@ -82,6 +82,18 @@ First deploy after the rename (owner box):
 3. Merge. The workflow brings the old `questlog` project down, then starts `questie` on the same port and volume (`questlog.db` keeps its name).
 4. Later, to rename the runner: relabel the host runner `questie` first, then change `runs-on` in `deploy.yml`.
 
+### Secrets: Infisical (owner box)
+
+`$BOX/.env` is rendered by the Infisical Agent (user unit `infisical-agent-questie-web`) from the `questie-web` project, env `prod`: `ANTHROPIC_API_KEY` in `/`, every other key in `/questie`. Don't edit `$BOX/.env` by hand: the Agent rewrites it on the next change or restart. The Infisical registry on the box lists every key and what reads it.
+
+To change or rotate a value:
+
+1. Change it in Infisical.
+2. Within a minute the Agent rewrites `$BOX/.env`.
+3. Redeploy so the container picks it up: `gh workflow run deploy.yml`.
+
+Rotating `BETTER_AUTH_SECRET` signs everyone out. `VAPID_PUBLIC` and `VAPID_PRIVATE` go together, and existing push subscriptions stop.
+
 ## License
 
 - The app: [AGPL-3.0-only](LICENSE).
