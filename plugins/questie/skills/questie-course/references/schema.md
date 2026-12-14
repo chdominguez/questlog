@@ -67,7 +67,7 @@ The JSON Schema cannot express the cross-field checks listed under "Cross-checks
 
 ## Challenge (by `type`)
 
-Common fields: `id` (unique across the **course**), `prompt` (md), `explain?` (md, shown after answering), `code?: { lang, src }` (snippet with the prompt; not shown for `bug` and `written`), `audio?: media/<file>` (audio ref played with the prompt, e.g. a listening item; such challenges are left out of the arcade games).
+Common fields: `id` (unique across the **course**), `prompt` (md), `explain?` (md, shown after answering), `code?: { lang, src }` (snippet with the prompt; not shown for `bug` and `written`), `audio?: media/<file>` (audio ref played with the prompt, e.g. a listening item; such challenges are left out of the arcade games), `audioSlow?: media/<file>` (slower version of the same audio, e.g. at 0.75x; the prompt shows both players).
 
 | type | Fields | XP | Wrong costs a life |
 |---|---|---|---|

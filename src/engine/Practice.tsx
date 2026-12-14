@@ -5,6 +5,7 @@ import { react } from "../questie/Questie";
 import { Snippet } from "../code/Snippet";
 import { play } from "../audio/sfx";
 import { ChallengeBody, Feedback, kicker } from "./Challenge";
+import { PromptAudio } from "./AudioPrompt";
 import type { Result } from "./store";
 import { t } from "../i18n";
 
@@ -26,7 +27,7 @@ function PracticeRun({ c, onAgain }: { c: Challenge; onAgain: () => void }) {
     <div className="practice">
       <div className="qtype">{kicker(c)}</div>
       <Md text={c.prompt} />
-      {c.audio && <audio src={c.audio} controls />}
+      {c.audio && <PromptAudio src={c.audio} slow={c.audioSlow} />}
       {c.code && <Snippet lang={c.code.lang} src={c.code.src} />}
       <ChallengeBody c={c} done={result !== null} onResult={finish} />
       {result && <Feedback c={c} result={result} />}
