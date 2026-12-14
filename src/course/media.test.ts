@@ -35,17 +35,22 @@ test("media blocks reject unsafe or mismatched refs and empty alt", () => {
 });
 
 test("challenge audio validates and resolves, also inside practice blocks", () => {
-  const listen = { id: "p", type: "quiz", prompt: "?", audio: "media/l1.mp3", options: ["a", "b"], answer: 0 };
+  const listen = { id: "p", type: "quiz", prompt: "?", audio: "media/l1.mp3", audioSlow: "media/l1-slow.mp3", options: ["a", "b"], answer: 0 };
   const raw = course([{ kind: "practice", challenge: listen }]);
-  raw.levels[0].challenges[0] = { ...raw.levels[0].challenges[0], audio: "media/q.mp3" } as never;
+  raw.levels[0].challenges[0] = { ...raw.levels[0].challenges[0], audio: "media/q.mp3", audioSlow: "media/q-slow.mp3" } as never;
   const r = CourseSchema.safeParse(raw);
   expect(r.success).toBe(true);
   const c = resolve(r.data!);
   expect(c.levels[0].challenges[0].audio).toBe("/media/m/q.mp3");
-  expect((c.levels[0].theory[0].blocks[0] as { challenge: { audio: string } }).challenge.audio).toBe("/media/m/l1.mp3");
+  expect(c.levels[0].challenges[0].audioSlow).toBe("/media/m/q-slow.mp3");
+  expect((c.levels[0].theory[0].blocks[0] as { challenge: { audio: string; audioSlow: string } }).challenge.audio).toBe("/media/m/l1.mp3");
+  expect((c.levels[0].theory[0].blocks[0] as { challenge: { audio: string; audioSlow: string } }).challenge.audioSlow).toBe("/media/m/l1-slow.mp3");
   for (const audio of ["media/x.png", "../x.mp3", "/media/x.mp3"]) {
     const bad = course([]);
     bad.levels[0].challenges[0] = { ...bad.levels[0].challenges[0], audio } as never;
     expect(CourseSchema.safeParse(bad).success, audio).toBe(false);
+    const badSlow = course([]);
+    badSlow.levels[0].challenges[0] = { ...badSlow.levels[0].challenges[0], audioSlow: audio } as never;
+    expect(CourseSchema.safeParse(badSlow).success, audio).toBe(false);
   }
 });

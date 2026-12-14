@@ -5,6 +5,7 @@ import type { Grade, GradeRequest, InterviewTurn, SavedAnswer } from "../../shar
 import { Md } from "../ui/Md";
 import { Snippet } from "../code/Snippet";
 import { play } from "../audio/sfx";
+import { PromptAudio } from "../engine/AudioPrompt";
 import { ApiError, askInterviewer, gradeAnswer, improveAnswer, listAnswers, saveAnswer } from "./api";
 import { newKey } from "../api";
 import { useSession } from "../auth/session";
@@ -264,7 +265,7 @@ export function WrittenAnswer({ challenge, levelId, onDone, saveOnExit = false, 
   const prompt = (
     <div className="wa-prompt">
       <Md text={challenge.prompt} />
-      {challenge.audio && <audio src={challenge.audio} controls />}
+      {challenge.audio && <PromptAudio src={challenge.audio} slow={challenge.audioSlow} />}
       {challenge.seconds ? (
         <span className={`wa-timer${left <= 10 ? " wa-timer-low" : ""}`} role="timer" aria-label={left < 0 ? t.answers.overtime : t.answers.timeLeft}>{left < 0 ? `+${mmss(-left)}` : mmss(left)}</span>
       ) : null}
