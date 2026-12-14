@@ -35,6 +35,7 @@ const base = {
   tip: md("Hint from Questie, the mascot, shown when the learner taps it; must not give the answer away").optional(),
   code: z.object({ lang: CodeLangSchema, src: z.string().min(1) }).strict().optional().describe("Snippet shown with the prompt (not for bug)"),
   audio: z.string().optional().describe("Audio played with the prompt, e.g. a listening item: media/<file>.mp3"),
+  audioSlow: z.string().optional().describe("Slower version of the same audio, e.g. at 0.75x: media/<file>.mp3"),
 };
 
 export const ChallengeSchema = z.discriminatedUnion("type", [
@@ -211,6 +212,7 @@ export const CourseSchema = z.object({
   };
   const checkChallenge = (ch: Challenge, at: (string | number)[]) => {
     if (ch.audio !== undefined) { const p = mediaRefProblem(ch.audio, ["audio"]); if (p) issue([...at, "audio"], p); }
+    if (ch.audioSlow !== undefined) { const p = mediaRefProblem(ch.audioSlow, ["audio"]); if (p) issue([...at, "audioSlow"], p); }
     if (ch.type === "quiz" && ch.answer >= ch.options.length) issue([...at, "answer"], `answer ${ch.answer} but only ${ch.options.length} options`);
     if (ch.type === "multi") {
       if (ch.answers.some((a) => a >= ch.options.length)) issue([...at, "answers"], `answers ${JSON.stringify(ch.answers)} but only ${ch.options.length} options`);
