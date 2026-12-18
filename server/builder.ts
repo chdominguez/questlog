@@ -84,7 +84,9 @@ export async function precheck(ai: Chat, topic: string, level: SkillLevel, lang:
     });
     const r = res.json as { ok?: unknown; suggestions?: unknown } | undefined;
     if (!r || r.ok !== false) return null;
-    return Array.isArray(r.suggestions) ? r.suggestions.filter((s): s is string => str(s, BUILD.topicMax, BUILD.topicMin)).slice(0, 3) : [];
+    // The fast model sometimes echoes the tag's ">" in front of a suggestion.
+    const clean = Array.isArray(r.suggestions) ? r.suggestions.map((s) => (typeof s === "string" ? s.replace(/^[>\s]+/, "") : s)) : [];
+    return clean.filter((s): s is string => str(s, BUILD.topicMax, BUILD.topicMin)).slice(0, 3);
   } catch (e) {
     console.error("topic pre-check skipped:", e instanceof Error ? e.message : e);
     return null;
