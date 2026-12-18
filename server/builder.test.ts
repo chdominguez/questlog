@@ -126,7 +126,7 @@ test("topic build: happy path, events in order, course saved private, balance he
 });
 
 test("pre-check: a vague topic is 422 with suggestions and charges nothing; a failing check is skipped", async () => {
-  ai = fakeAI(undefined, { ok: false, suggestions: ["Python asyncio", "Python typing", "x"] });
+  ai = fakeAI(undefined, { ok: false, suggestions: [">Python asyncio", "Python typing", "x"] });
   const res = await build({ ...topic, topic: "python" });
   expect(res.status).toBe(422);
   expect(await res.json()).toMatchObject({ code: "topic_too_broad", suggestions: ["Python asyncio", "Python typing"] });
