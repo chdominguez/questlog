@@ -1,15 +1,15 @@
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import Anthropic from "@anthropic-ai/sdk";
 import Stripe from "stripe";
 import type { Grade, Health, Improvement, Note, Profile, NoteInput, PushSubscriptionInput, Reminder, SavedAnswer } from "../shared/api-types";
 import { toMarkdown } from "../shared/export";
 import { BUILD } from "../shared/pricing";
 import { COURSES, courseOf, type Course } from "../src/course/registry";
 import { validZone } from "./reminders";
-import { claudeGrader, claudeImprover, claudeInterviewer, parseGrade, type GradeInput, type Grader, type Interviewer } from "./grader";
+import { aiGrader, aiImprover, aiInterviewer, parseGrade, type GradeInput, type Grader, type Interviewer } from "./grader";
 import type { Env } from "./env";
+import { chatClient, type Chat } from "./ai";
 import { err } from "./errors";
 import { limit } from "./limits";
 import { authRoutes, meRoutes } from "./auth";
@@ -39,7 +39,7 @@ export interface Deps {
   grader(env: Env): Grader | null;
   improver(env: Env): Improver | null;
   interviewer(env: Env): Interviewer | null;
-  anthropic(env: Env): Anthropic | null; // builder, topic pre-check
+  ai(env: Env): Chat | null; // builder, topic pre-check
   stripe(env: Env): Stripe | null;
   fetch: typeof fetch; // ElevenLabs, Resend, FCM
   sandbox: KataRunner;
@@ -49,10 +49,10 @@ export interface Deps {
 export const defaultDeps = (over: Partial<Deps> = {}): Deps => ({
   courses: COURSES,
   session: async () => null, // server/index.ts sets the Better Auth lookup
-  grader: (env) => (env.ANTHROPIC_API_KEY ? claudeGrader(env.ANTHROPIC_API_KEY) : null),
-  improver: (env) => (env.ANTHROPIC_API_KEY ? claudeImprover(env.ANTHROPIC_API_KEY) : null),
-  interviewer: (env) => (env.ANTHROPIC_API_KEY ? claudeInterviewer(env.ANTHROPIC_API_KEY) : null),
-  anthropic: (env) => (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) : null),
+  grader: (env) => (env.AI_API_KEY ? aiGrader(chatClient(env)) : null),
+  improver: (env) => (env.AI_API_KEY ? aiImprover(chatClient(env)) : null),
+  interviewer: (env) => (env.AI_API_KEY ? aiInterviewer(chatClient(env)) : null),
+  ai: (env) => (env.AI_API_KEY ? chatClient(env) : null),
   stripe: (env) => (env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET ? new Stripe(env.STRIPE_SECRET_KEY) : null),
   fetch: (...a) => fetch(...a),
   sandbox: sandboxRun,
