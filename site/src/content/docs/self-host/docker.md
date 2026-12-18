@@ -11,7 +11,7 @@ git clone https://github.com/chdominguez/questlog questie && cd questie
 cat > .env <<ENV
 APP_URL=https://app.example.com
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
-ANTHROPIC_API_KEY=sk-ant-...
+AI_API_KEY=sk-or-...
 ENV
 docker compose up -d --build
 curl http://127.0.0.1:8790/api/health

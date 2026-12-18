@@ -77,7 +77,7 @@ type MockRow = { user_id: string; course_id: string; spend_id: string | null; gr
 /** POST /grade, /answers/:id/improve, /mock, /interview. */
 export function gradingRoutes(deps: Deps): Hono<App> {
   const body = async (c: Context<App>) => ((await c.req.json().catch(() => undefined)) ?? {}) as Record<string, unknown>;
-  const notConfigured = (c: Context<App>) => err(c, 503, "not_configured", { feature: "grader" }, "Grader not configured (missing ANTHROPIC_API_KEY)");
+  const notConfigured = (c: Context<App>) => err(c, 503, "not_configured", { feature: "grader" }, "Grader not configured (missing AI_API_KEY)");
 
   return new Hono<App>()
     .post("/grade", async (c) => {

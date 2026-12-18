@@ -1,7 +1,7 @@
-// E2E server: the real app and API with fakes for Anthropic, Stripe, ElevenLabs, Resend and FCM. Run by playwright.config.ts.
+// E2E server: the real app and API with fakes for the AI, Stripe, ElevenLabs, Resend and FCM. Run by playwright.config.ts.
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import type Anthropic from "@anthropic-ai/sdk";
+import type { Chat } from "./ai";
 import { Hono } from "hono";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +21,7 @@ const WEBHOOK_SECRET = "whsec_e2e";
 const dir = mkdtempSync(join(tmpdir(), "questie-e2e-"));
 const config = readEnv({
   APP_URL, BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-e2e", DB_PATH: join(dir, "e2e.db"), MEDIA_DIR: join(dir, "media"),
-  PORT: String(PORT), RESEND_API_KEY: "re_e2e", ADMIN_EMAILS: "admin@e2e.test", ANTHROPIC_API_KEY: "sk-ant-e2e",
+  PORT: String(PORT), RESEND_API_KEY: "re_e2e", ADMIN_EMAILS: "admin@e2e.test", AI_API_KEY: "sk-e2e",
   ELEVENLABS_API_KEY: "el_e2e", ELEVENLABS_VOICES: "voice1", STRIPE_SECRET_KEY: "sk_test_e2e", STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
   REVENUECAT_WEBHOOK_AUTH: "Bearer rc_e2e",
 });
@@ -44,10 +44,9 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
   throw new Error(`e2e: unexpected fetch ${url}`);
 }) as typeof fetch;
 
-// ---- Anthropic: scripted course builder output that passes validateCourse ----
+// ---- AI: scripted course builder output that passes validateCourse ----
 
-const msg = (text: string) => ({ content: [{ type: "text", text, citations: null }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } });
-const fenced = (v: unknown) => msg("```json\n" + JSON.stringify(v) + "\n```");
+const fenced = (v: unknown) => "```json\n" + JSON.stringify(v) + "\n```";
 const card = (title: string, text: string) => ({ title, blocks: [{ kind: "md", text }] });
 const LEVELS = [
   {
@@ -68,23 +67,20 @@ const LEVELS = [
     ],
   },
 ];
-let builds = 0;
-const anthropic = {
-  files: { upload: async () => ({ id: `file_e2e_${++builds}` }), delete: async () => ({}) },
-  messages: { create: async () => msg(JSON.stringify({ ok: true, suggestions: [] })) },
-  beta: { messages: { stream: (p: { messages: { content: string | { type: string; text?: string }[] }[] }) => {
-    const m = p.messages[0].content;
-    const last = typeof m === "string" ? m : m[m.length - 1].text ?? "";
-    const n = /Write level (\d+)/.exec(last);
-    const reply = n ? fenced({ level: LEVELS[Number(n[1]) - 1], katas: [] })
-      : /Plan a course/.test(last) ? msg(JSON.stringify({
-        reject: "", slug: "lists", title: builds ? "Lists from your notes" : "Lists in practice", summary: "Ordered values",
-        levels: LEVELS.map((l) => ({ id: l.id, title: l.title, goals: ["g"], challengeTypes: l.challenges.map((c) => c.type), kataIds: [] })), katas: [],
-      }))
-      : msg("Brief: lists hold values in order.");
-    return { finalMessage: async () => reply };
-  } } },
-} as unknown as Anthropic;
+const ai: Chat = async (r) => {
+  const parts = typeof r.user === "string" ? [{ type: "text" as const, text: r.user }] : r.user;
+  const last = parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).at(-1) ?? "";
+  const fromNotes = parts.some((p) => p.type === "file" || (p.type === "text" && /<source kind="(file|note)"/.test(p.text)));
+  const n = /Write level (\d+)/.exec(last);
+  const text = r.fast ? JSON.stringify({ ok: true, suggestions: [] })
+    : n ? fenced({ level: LEVELS[Number(n[1]) - 1], katas: [] })
+    : /Plan a course/.test(last) ? JSON.stringify({
+      reject: "", slug: "lists", title: fromNotes ? "Lists from your notes" : "Lists in practice", summary: "Ordered values",
+      levels: LEVELS.map((l) => ({ id: l.id, title: l.title, goals: ["g"], challengeTypes: l.challenges.map((c) => c.type), kataIds: [] })), katas: [],
+    })
+    : "Brief: lists hold values in order.";
+  return { text, json: r.schema ? JSON.parse(text) : undefined, finish: "stop", citations: [], usage: { input: 10, output: 10, cached: 0, cost: 0, searches: 0 } };
+};
 
 const grader: Deps["grader"] = () => async (i) => ({
   ...(i.answer.length > 40
@@ -129,7 +125,7 @@ const stripe = {
   invoices: { retrieve: async (id: string) => invoices.get(id) },
 } as unknown as Stripe;
 
-const deps = defaultDeps({ fetch: fakeFetch, anthropic: () => anthropic, stripe: () => stripe, grader, improver, interviewer });
+const deps = defaultDeps({ fetch: fakeFetch, ai: () => ai, stripe: () => stripe, grader, improver, interviewer });
 deps.session = sessionFrom(createAuth(env, db.sqlite, deps));
 const api = createApi(deps);
 

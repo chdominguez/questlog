@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ChatReply, ChatRequest } from "./ai";
 import type { JobPoll } from "../shared/api-types";
 import { COSTS } from "../shared/pricing";
 import { createApi, defaultDeps, type Env } from "./api";
@@ -34,42 +37,35 @@ vi.mock("./credits", async (orig) => ({
   },
 }));
 
-type Msg = { content: unknown[]; stop_reason: string; usage: { input_tokens: number; output_tokens: number; server_tool_use?: object } };
-const msg = (content: unknown[], stop_reason = "end_turn"): Msg => ({ content, stop_reason, usage: { input_tokens: 10, output_tokens: 5 } });
-const text = (t: string, citations: unknown[] | null = null) => ({ type: "text", text: t, citations });
-const fenced = (v: unknown) => text("Here it is.\n```json\n" + JSON.stringify(v) + "\n```");
-const outline = (o: object = {}) => text(JSON.stringify({
+const msg = (text: string, o: Partial<ChatReply> = {}): ChatReply =>
+  ({ text, finish: "stop", citations: [], usage: { input: 10, output: 5, cached: 2, cost: 0.01, searches: 0 }, ...o });
+const fenced = (v: unknown) => msg("Here it is.\n```json\n" + JSON.stringify(v) + "\n```");
+const outline = (o: object = {}) => msg(JSON.stringify({
   reject: "", slug: "sums", title: "Sums", summary: "Add numbers",
   levels: [{ id: "one", title: "One", goals: ["g"], challengeTypes: ["quiz"], kataIds: ["sum"] }, { id: "two", title: "Two", goals: ["g"], challengeTypes: ["quiz"], kataIds: [] }],
   katas: [{ id: "sum", title: "Sum", lang: "ts", difficulty: "easy" }], ...o,
 }));
 
-/** Answers each call by what it asks for; `override` can replace any reply. */
-function fakeAI(override: (kind: string, n: number, prompt: string) => Msg | undefined = () => undefined, precheckReply = { ok: true, suggestions: [] as string[] }) {
-  const calls: { kind: string; params: Record<string, unknown> }[] = [];
+/** Answers each call by what it asks for; `override` can replace any reply. Schema calls get `json` like the real client. */
+function fakeAI(override: (kind: string, n: number, prompt: string) => ChatReply | undefined = () => undefined, precheckReply = { ok: true, suggestions: [] as string[] }) {
+  const calls: { kind: string; params: ChatRequest }[] = [];
   const count: Record<string, number> = {};
-  const kindOf = (p: Record<string, unknown>) => {
-    const m = (p.messages as { content: string | { type: string; text?: string }[] }[])[0].content;
-    const last = typeof m === "string" ? m : m[m.length - 1].text ?? "";
-    const kind = p.tools ? "research" : /Your current version/.test(last) ? `fix:${/Write level (\d+)/.exec(last)![1]}` : /Write level (\d+)/.test(last) ? `write:${/Write level (\d+)/.exec(last)![1]}` : "outline";
-    return { kind, last };
+  const precheck = vi.fn(async (_r: ChatRequest) => msg(JSON.stringify(precheckReply)));
+  const chat = async (params: ChatRequest): Promise<ChatReply> => {
+    if (params.fast) return precheck(params).then((m) => ({ ...m, json: JSON.parse(m.text) }));
+    const u = params.user;
+    const last = typeof u === "string" ? u : (u.at(-1) as { text: string }).text;
+    const kind = params.tools ? "research" : /Your current version/.test(last) ? `fix:${/Write level (\d+)/.exec(last)![1]}` : /Write level (\d+)/.test(last) ? `write:${/Write level (\d+)/.exec(last)![1]}` : "outline";
+    calls.push({ kind, params });
+    count[kind] = (count[kind] ?? 0) + 1;
+    const reply = override(kind, count[kind], last) ?? (
+      kind === "outline" ? outline()
+      : kind === "write:1" || kind === "fix:1" ? fenced({ level: level("one", { kata: "sum" }), katas: [kata("sum")] })
+      : kind.startsWith("write") || kind.startsWith("fix") ? fenced({ level: level("two"), katas: [] })
+      : msg("brief"));
+    return params.schema ? { ...reply, json: JSON.parse(reply.text) } : reply;
   };
-  const client = {
-    files: { upload: vi.fn(async () => ({ id: "file_1" })), delete: vi.fn(async () => ({})) },
-    messages: { create: vi.fn(async () => msg([text(JSON.stringify(precheckReply))])) },
-    beta: { messages: { stream: (params: Record<string, unknown>) => {
-      const { kind, last } = kindOf(params);
-      calls.push({ kind, params });
-      count[kind] = (count[kind] ?? 0) + 1;
-      const reply = override(kind, count[kind], last) ?? (
-        kind === "outline" ? msg([outline()])
-        : kind === "write:1" || kind === "fix:1" ? msg([fenced({ level: level("one", { kata: "sum" }), katas: [kata("sum")] })])
-        : kind.startsWith("write") || kind.startsWith("fix") ? msg([fenced({ level: level("two"), katas: [] })])
-        : msg([text("brief")]));
-      return { finalMessage: async () => reply };
-    } } },
-  };
-  return { client: client as unknown as Anthropic & typeof client, calls };
+  return { chat, precheck, calls };
 }
 
 let env: Env;
@@ -80,13 +76,13 @@ let ai = fakeAI();
 beforeEach(() => {
   ledger.balance = 1000; ledger.spends.clear(); ledger.refunded.clear();
   const db = memoryDb();
-  env = testEnv(db, { ANTHROPIC_API_KEY: "k" });
+  env = testEnv(db, { AI_API_KEY: "k", MEDIA_DIR: mkdtempSync(join(tmpdir(), "questie-builder-")) });
   ai = fakeAI();
   vi.spyOn(Date, "now").mockReturnValue(t0 + ++hour * 2 * 3600_000); // a fresh rate-limit window per test
 });
 afterEach(() => { stop(); vi.restoreAllMocks(); });
 
-const deps = () => ({ session, sandbox: fakeSandbox, anthropic: () => ai.client });
+const deps = () => ({ session, sandbox: fakeSandbox, ai: () => ai.chat });
 const req = (path: string, init?: RequestInit) => createApi(deps()).request(path, init, env);
 const start = () => { stop = startJobs(env, defaultDeps(deps())); };
 const build = (body: object, key = crypto.randomUUID(), user = "u") => req("/builder/jobs", as(user, json("POST", body, { "Idempotency-Key": key })));
@@ -121,10 +117,12 @@ test("topic build: happy path, events in order, course saved private, balance he
   // events after a seq
   const later = await (await req(`/jobs/${jobId}?after=${p.events[2].seq}`, as("u"))).json() as JobPoll;
   expect(later.events[0].seq).toBe(p.events[3].seq);
-  // every call shares the cached system prompt, uses the builder model and the fallback beta
-  for (const c of ai.calls) expect(c.params).toMatchObject({ model: "claude-sonnet-5-5", fallbacks: "default", system: [{ cache_control: { type: "ephemeral" } }] });
+  // every call leads with the same system prompt, on the main model
+  for (const c of ai.calls) expect(c.params).toMatchObject({ system: expect.stringContaining("You write Questie courses"), maxTokens: 64000 });
+  expect(ai.calls.some((c) => c.params.fast)).toBe(false);
+  expect(ai.calls.find((c) => c.kind === "outline")!.params).toMatchObject({ effort: "high", schema: { required: expect.arrayContaining(["levels"]) } });
   const usage = env.DB.tx((q) => q.get<{ usage: string }>("SELECT usage FROM jobs WHERE id = ?", jobId))!;
-  expect(JSON.parse(usage.usage)).toMatchObject({ calls: 3, input: 30, output: 15 });
+  expect(JSON.parse(usage.usage)).toMatchObject({ calls: 3, input: 30, output: 15, cached: 6, cost: 0.03 });
 });
 
 test("pre-check: a vague topic is 422 with suggestions and charges nothing; a failing check is skipped", async () => {
@@ -133,8 +131,8 @@ test("pre-check: a vague topic is 422 with suggestions and charges nothing; a fa
   expect(res.status).toBe(422);
   expect(await res.json()).toMatchObject({ code: "topic_too_broad", suggestions: ["Python asyncio", "Python typing"] });
   expect(ledger.balance).toBe(1000);
-  expect(ai.client.messages.create.mock.calls[0]).toMatchObject([{ model: "claude-haiku-5-5" }, { timeout: 15_000 }]);
-  ai.client.messages.create.mockRejectedValueOnce(new Error("down"));
+  expect(ai.precheck.mock.calls[0][0]).toMatchObject({ fast: true, timeoutMs: 15_000, user: "<topic>python</topic>" });
+  ai.precheck.mockRejectedValueOnce(new Error("down"));
   expect((await build(topic)).status).toBe(202);
 });
 
@@ -176,7 +174,7 @@ test("request validation", () => {
 });
 
 test("outline reject fails the job and refunds", async () => {
-  ai = fakeAI((kind) => (kind === "outline" ? msg([outline({ reject: "Unsafe topic" })]) : undefined));
+  ai = fakeAI((kind) => (kind === "outline" ? outline({ reject: "Unsafe topic" }) : undefined));
   start();
   const { jobId } = await (await build(topic)).json() as { jobId: string };
   const p = await settle(jobId);
@@ -189,8 +187,8 @@ test("outline reject fails the job and refunds", async () => {
 test("fix loop repairs one level; MCQ-only output and bad JSON are sent back", async () => {
   const mcqOnly = { ...level("two"), challenges: level("two").challenges.slice(0, 2) };
   ai = fakeAI((kind) =>
-    kind === "write:2" ? msg([text("not json")])
-    : kind === "write:1" ? msg([fenced({ level: { ...level("one", { kata: "sum" }), challenges: [...mcqOnly.challenges.map((c) => ({ ...c, id: `x${c.id}` })), { id: "k", type: "kata", prompt: "S", kataId: "sum" }] }, katas: [kata("sum")] })])
+    kind === "write:2" ? msg("not json")
+    : kind === "write:1" ? fenced({ level: { ...level("one", { kata: "sum" }), challenges: [...mcqOnly.challenges.map((c) => ({ ...c, id: `x${c.id}` })), { id: "k", type: "kata", prompt: "S", kataId: "sum" }] }, katas: [kata("sum")] })
     : undefined);
   start();
   const { jobId } = await (await build(topic)).json() as { jobId: string };
@@ -199,12 +197,12 @@ test("fix loop repairs one level; MCQ-only output and bad JSON are sent back", a
   expect(p.events.filter((e) => e.type === "problems").map((e) => e.data)).toEqual([{ attempt: 1, count: 1 }]);
   expect(ai.calls.map((c) => c.kind).filter((k) => k.startsWith("fix"))).toEqual(["fix:2"]);
   const fix = ai.calls.find((c) => c.kind === "fix:2")!;
-  expect(JSON.stringify(fix.params.messages)).toMatch(/not returned as a JSON object/);
-  expect(fix.params.output_config).toEqual({ effort: "medium" });
+  expect(JSON.stringify(fix.params.user)).toMatch(/not returned as a JSON object/);
+  expect(fix.params.effort).toBe("medium");
 });
 
 test("exhausted fix loop fails with build_invalid and refunds", async () => {
-  ai = fakeAI((kind) => (kind.startsWith("write:2") || kind.startsWith("fix:2") ? msg([fenced({ level: { ...level("two"), challenges: [] }, katas: [kata("unused")] })]) : undefined));
+  ai = fakeAI((kind) => (kind.startsWith("write:2") || kind.startsWith("fix:2") ? fenced({ level: { ...level("two"), challenges: [] }, katas: [kata("unused")] }) : undefined));
   start();
   const { jobId } = await (await build(topic)).json() as { jobId: string };
   const p = await settle(jobId);
@@ -213,15 +211,17 @@ test("exhausted fix loop fails with build_invalid and refunds", async () => {
   expect(ledger.balance).toBe(1000);
 });
 
-const search = (url: string, title: string) => ({ type: "web_search_result_location", url, title, cited_text: "x", encrypted_index: "e" });
 test("web build: research with citations, sources on every card, invented URLs rejected", async () => {
   const urls = ["https://a.dev/1", "https://b.dev/2", "https://c.dev/3"];
   const cards = (src: string) => ({ ...level("two"), theory: [{ title: "C", blocks: [{ kind: "md", text: "T" }], sources: [{ url: src, title: "S" }] }] });
   ai = fakeAI((kind, n) =>
-    kind === "research" ? { ...msg([text("Fact one", [search(urls[0], "A"), search(urls[1], "B")]), text(" and two", [search(urls[2], "C")])], n === 1 ? "pause_turn" : "end_turn"), usage: { input_tokens: 1, output_tokens: 1, server_tool_use: { web_search_requests: 2 } } }
-    : kind === "write:1" ? msg([fenced({ level: { ...level("one", { kata: "sum" }), theory: cards(urls[0]).theory }, katas: [kata("sum")] })])
-    : kind === "write:2" ? msg([fenced({ level: cards("https://invented.example/x"), katas: [] })])
-    : kind === "fix:2" ? msg([fenced({ level: cards(urls[2]), katas: [] })])
+    kind === "research" ? msg("Fact one and two.\nSource: https://a.dev/9 | Not from a fetch", {
+      citations: [{ url: urls[0], title: "A" }, { url: urls[1], title: "B" }, { url: urls[0], title: "A" }, { url: urls[2], title: "C" }],
+      usage: { input: 1, output: 1, cached: 0, cost: 0.02, searches: 2 },
+    })
+    : kind === "write:1" ? fenced({ level: { ...level("one", { kata: "sum" }), theory: cards(urls[0]).theory }, katas: [kata("sum")] })
+    : kind === "write:2" ? fenced({ level: cards("https://invented.example/x"), katas: [] })
+    : kind === "fix:2" ? fenced({ level: cards(urls[2]), katas: [] })
     : undefined);
   start();
   const { jobId } = await (await build({ ...topic, mode: "web" })).json() as { jobId: string };
@@ -232,15 +232,18 @@ test("web build: research with citations, sources on every card, invented URLs r
   expect(stages).toEqual(["research", "outline", "write", "validate", "fix", "save"]);
   expect(p.events.find((e) => e.type === "sources")?.data).toEqual({ count: 3 });
   const research = ai.calls.filter((c) => c.kind === "research");
-  expect(research).toHaveLength(2); // pause_turn continued once
-  expect(research[0].params.tools).toEqual([{ type: "web_search_20260209", name: "web_search", max_uses: 8 }]);
-  expect(JSON.stringify(ai.calls.find((c) => c.kind === "outline")!.params.messages)).toMatch(/\[1\] A https:\/\/a\.dev\/1/);
-  expect(JSON.stringify(ai.calls.find((c) => c.kind === "fix:2")!.params.messages)).toMatch(/invented\.example.*is not one of the given sources/);
-  expect(JSON.parse(env.DB.tx((q) => q.get<{ usage: string }>("SELECT usage FROM jobs WHERE id = ?", jobId))!.usage).searches).toBe(4);
+  expect(research).toHaveLength(1);
+  expect(research[0].params.tools).toEqual([{ type: "openrouter:web_search", parameters: { max_uses: 8 } }]);
+  const outlineIn = JSON.stringify(ai.calls.find((c) => c.kind === "outline")!.params.user);
+  expect(outlineIn).toMatch(/\[1\] A https:\/\/a\.dev\/1/);
+  expect(outlineIn).toContain("Source: https://a.dev/9"); // a Source line only counts for a URL build's own hosts
+  expect(outlineIn).not.toContain("[4]");
+  expect(JSON.stringify(ai.calls.find((c) => c.kind === "fix:2")!.params.user)).toMatch(/invented\.example.*is not one of the given sources/);
+  expect(JSON.parse(env.DB.tx((q) => q.get<{ usage: string }>("SELECT usage FROM jobs WHERE id = ?", jobId))!.usage).searches).toBe(2);
 });
 
 test("web build with fewer than 3 sources fails with refund", async () => {
-  ai = fakeAI((kind) => (kind === "research" ? msg([text("Fact", [search("https://a.dev/1", "A")])]) : undefined));
+  ai = fakeAI((kind) => (kind === "research" ? msg("Fact", { citations: [{ url: "https://a.dev/1", title: "A" }] }) : undefined));
   start();
   const { jobId } = await (await build({ ...topic, mode: "web" })).json() as { jobId: string };
   expect((await settle(jobId)).job.error).toMatchObject({ code: "too_few_sources", refunded: true });
@@ -253,27 +256,37 @@ test("files build: uploads, notes and URLs; unreachable URL fails with refund", 
   expect(pdf.status).toBe(200);
   const up = await pdf.json();
   expect(up).toMatchObject({ name: "a.pdf", bytes: 12 });
-  expect(ai.client.files.upload).toHaveBeenCalledOnce();
+  const md = await (await req("/builder/uploads", as("u", { method: "POST", body: form("b.md", "# Sums\nAdd them.") }))).json();
   expect((await req("/builder/uploads", as("u", { method: "POST", body: form("x.bin", new Uint8Array([0xff, 0xfe, 0])) }))).status).toBe(415);
   expect((await req("/builder/uploads", as("u", { method: "POST", body: form("big.md", "a".repeat(500 * 1024 + 1)) }))).status).toBe(413);
   const note = await (await req("/notes", as("u", json("POST", { title: "Mine", body: "note body", tags: [] })))).json();
   expect((await build({ mode: "files", level: "beginner", lang: "en", uploads: [up.id] }, undefined, "v")).status).toBe(400); // not v's upload
 
   start();
-  const { jobId } = await (await build({ mode: "files", level: "beginner", lang: "en", uploads: [up.id], noteIds: [note.id] })).json() as { jobId: string };
+  const { jobId } = await (await build({ mode: "files", level: "beginner", lang: "en", uploads: [up.id, md.id], noteIds: [note.id] })).json() as { jobId: string };
   const p = await settle(jobId);
   expect(p.job.status).toBe("done");
   expect([...new Set(p.events.flatMap((e) => (e.type === "stage" ? [e.data.stage] : [])))]).toEqual(["read", "outline", "write", "validate", "save"]);
-  const content = JSON.stringify(ai.calls.find((c) => c.kind === "outline")!.params.messages);
-  expect(content).toContain('"source":{"type":"file","file_id":"file_1"}');
-  expect(content).toContain("note body");
+  const content = ai.calls.find((c) => c.kind === "outline")!.params.user;
+  expect(content).toContainEqual({ type: "file", file: { filename: "a.pdf", file_data: `data:application/pdf;base64,${Buffer.from("%PDF-1.7 ...").toString("base64")}` } });
+  expect(content).toContainEqual({ type: "text", text: '<source kind="file" title="b.md">\n# Sums\nAdd them.\n</source>' });
+  expect(JSON.stringify(content)).toContain("note body");
   expect(ledger.balance).toBe(1000 - COSTS.course_files);
 
   const fetch = ai.calls.length;
   const res = await build({ mode: "files", level: "beginner", lang: "en", urls: ["https://github.com/a/b"] });
   const f = await settle((await res.json()).jobId);
   expect(f.job.error).toMatchObject({ code: "source_unreachable", refunded: true });
-  expect(ai.calls[fetch].params.tools).toEqual([{ type: "web_fetch_20260209", name: "web_fetch", max_uses: 10, allowed_domains: ["github.com", "raw.githubusercontent.com"] }]);
+  expect(ai.calls[fetch].params.tools).toEqual([{ type: "openrouter:web_fetch", parameters: { max_uses: 10, allowed_domains: ["github.com", "raw.githubusercontent.com"] } }]);
+
+  // A fetched page counts as a source only on the hosts the user gave.
+  ai = fakeAI((kind) => (kind === "research" ? msg("Brief.\nSource: <https://github.com/a/b> | a/b\nSource: https://evil.example/x | X") : undefined));
+  const ok = await settle((await (await build({ mode: "files", level: "beginner", lang: "en", urls: ["https://github.com/a/b"] })).json()).jobId);
+  expect(ok.events.find((e) => e.type === "sources")?.data).toEqual({ count: 1 });
+  const brief = JSON.stringify(ai.calls.find((c) => c.kind === "outline")!.params.user);
+  expect(brief).toContain("[1] a/b https://github.com/a/b");
+  expect(brief).not.toContain("Source: <https://github.com");
+  expect(brief).toContain("Source: https://evil.example/x | X");
 });
 
 test("jobs: boot recovery requeues once, then fails with refund; unknown errors are ai_failed", async () => {

@@ -1,6 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { Db } from "./db";
-import type { SessionUser } from "./api";
+import type { Env, SessionUser } from "./api";
 
 /** Tables keyed by user_id that existed before accounts; claimLegacy moves these only. */
 const LEGACY = ["answers", "notes", "kv", "push_subscriptions", "reminders"] as const;
@@ -29,17 +30,20 @@ export function purgeUser(db: Db, user: string): void {
   });
 }
 
-/** Deletes one upload from the Files API and its row. False when the delete failed (the row stays). */
-export async function dropFile(client: Anthropic, db: Db, u: { id: string; file_id: string }): Promise<boolean> {
-  try { await client.files.delete(u.file_id); } catch (e) { if (!(e instanceof Anthropic.NotFoundError)) { console.error("file delete failed:", e); return false; } }
-  db.tx((q) => q.run("DELETE FROM uploads WHERE id = ?", u.id));
+/** <mediaRoot>/_uploads/<id>: a builder upload until its build, at most 24 h; the "_" fails COURSE_DIR, so /media never serves it. */
+export const uploadPath = (env: Pick<Env, "MEDIA_DIR" | "DB_PATH">, id: string) => join(env.MEDIA_DIR ?? join(dirname(env.DB_PATH), "media"), "_uploads", id);
+
+/** Deletes one upload's file and its row. False when the delete failed (the row stays). */
+export async function dropFile(env: Env, u: { id: string; file_id: string }): Promise<boolean> {
+  try { await rm(uploadPath(env, u.file_id), { force: true }); } catch (e) { console.error("file delete failed:", e); return false; }
+  env.DB.tx((q) => q.run("DELETE FROM uploads WHERE id = ?", u.id));
   return true;
 }
 
-/** Account deletion: the user's uploads leave the Files API now; one that fails loses its owner and waits for the 24 h sweep. */
-export async function deleteUserFiles(db: Db, client: Anthropic | null, user: string): Promise<void> {
-  for (const u of db.tx((q) => q.all<{ id: string; file_id: string }>("SELECT id, file_id FROM uploads WHERE user_id = ?", user))) {
-    if (!client || !(await dropFile(client, db, u))) db.tx((q) => q.run("UPDATE uploads SET user_id = '' WHERE id = ?", u.id));
+/** Account deletion: the user's uploads go now; one that fails loses its owner and waits for the 24 h sweep. */
+export async function deleteUserFiles(env: Env, user: string): Promise<void> {
+  for (const u of env.DB.tx((q) => q.all<{ id: string; file_id: string }>("SELECT id, file_id FROM uploads WHERE user_id = ?", user))) {
+    if (!(await dropFile(env, u))) env.DB.tx((q) => q.run("UPDATE uploads SET user_id = '' WHERE id = ?", u.id));
   }
 }
 
