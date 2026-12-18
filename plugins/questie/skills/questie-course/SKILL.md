@@ -101,7 +101,7 @@ XP per type: quiz 10, multi 15, order 15, bug 15, match 15, sort 15, cloze 20, w
 - `quiz`: right option **first**, `answer: 0` (the UI shuffles). 3–4 options.
 - `order`: `steps` in the **correct** order (the UI shuffles).
 - `bug`: `lines` (one statement each), `answer` = 0-based index of the one wrong line, `lang`. The prompt must state the intended behavior.
-- `written`: `model` answer, 2–5 `keyPoints`, optional `seconds` soft limit. Graded by Claude against the key points through the server (`npm run server`, needs `ANTHROPIC_API_KEY`).
+- `written`: `model` answer, 2–5 `keyPoints`, optional `seconds` soft limit. Graded by the AI grader against the key points through the server (`npm run server`, needs `AI_API_KEY`).
 - `kata`: `kataId` points at an entry in `course.katas`.
 - `multi`: `options` (2–6), `answers` = 0-based indexes of every right option (unique, fewer than options). Shuffled by the UI. Add `style: "truefalse"` for a statement: `options` exactly `["True", "False"]`, one answer, fixed order.
 - `match`: `pairs: [{ left, right }]`, 3–8, unique lefts and unique rights. The UI shuffles the right column.

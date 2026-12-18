@@ -1,4 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import type { Chat, ChatRequest } from "./ai";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Grade, Improvement, MockStart, SavedAnswer } from "../shared/api-types";
 import { CourseSchema } from "../src/course/schema";
@@ -6,7 +6,7 @@ import { resolve } from "../src/course/registry";
 import { createApi, type Deps, type Env } from "./api";
 import { memoryDb } from "./db";
 import { testEnv } from "./env";
-import { claudeGrader, claudeInterviewer, improveSystem, parseGrade, type InterviewInput } from "./grader";
+import { aiGrader, aiInterviewer, improveSystem, parseGrade, type InterviewInput } from "./grader";
 import { mockQuestions } from "./grading";
 
 // Fake credits ledger (WP4 owns the real one): one balance, charge = spend, run, refund on throw.
@@ -90,7 +90,7 @@ let calls: { grade: number; improve: number; ask: number };
 let fail: { grade: boolean; improve: boolean; ask: boolean };
 let asked: InterviewInput[];
 beforeEach(() => {
-  env = testEnv(memoryDb(), { ANTHROPIC_API_KEY: "k" });
+  env = testEnv(memoryDb(), { AI_API_KEY: "k" });
   now = new Date("2026-11-22T10:00:00Z");
   calls = { grade: 0, improve: 0, ask: 0 };
   fail = { grade: false, improve: false, ask: false };
@@ -265,31 +265,34 @@ test("board grades: every check runs before the charge", async () => {
   expect(calls.grade).toBe(3);
 });
 
-test("a board grade sends the image and the board text to Claude and returns the rubric", async () => {
-  const sent: { system: string; messages: { content: unknown }[]; output_config: { format: { schema: { required: string[] } } } }[] = [];
+const reply = (text: string, json?: unknown) => ({ text, json, finish: "stop", citations: [], usage: { input: 1, output: 1, cached: 0, cost: 0, searches: 0 } });
+
+test("a board grade sends the board text to the model and returns the rubric", async () => {
+  const sent: ChatRequest[] = [];
   const rubric = [{ area: "requirements", score: 6, note: "No scale numbers." }, { area: "data", score: 11.6, note: "One table." }];
-  const client = { beta: { messages: { create: async (p: (typeof sent)[number]) => {
-    sent.push(p);
-    return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ ...grade, rubric }) }] };
-  } } } } as unknown as Anthropic;
-  const req = api({ grader: () => claudeGrader("k", client) });
+  const ai: Chat = async (r) => { sent.push(r); return reply("", { ...grade, rubric }); };
+  const req = api({ grader: () => aiGrader(ai) });
 
   const res = await req("/grade", post({ challengeId: "d:b1", answer: "Functional: share lists", board: shot }, "claude"));
   expect(res.status).toBe(200);
   expect((await res.json()).rubric).toEqual([rubric[0], { ...rubric[1], score: 10 }]);
-  const [image, text] = sent[0].messages[0].content as [unknown, { text: string }];
-  expect(image).toEqual({ type: "image", source: { type: "base64", media_type: "image/png", data: png } });
-  expect(text.text).toContain("<answer>\nFunctional: share lists\n</answer>");
-  expect(text.text).toContain("<board_text>\nLabels:\n- API\n- Postgres\nArrows:\n- API → Postgres (writes)\n</board_text>");
+  expect(sent[0]).toMatchObject({ effort: "high", timeoutMs: 90_000 });
+  expect(sent[0].fast).toBeUndefined();
+  expect(sent[0].user).toContain("<answer>\nFunctional: share lists\n</answer>");
+  expect(sent[0].user).toContain("<board_text>\nLabels:\n- API\n- Postgres\nArrows:\n- API → Postgres (writes)\n</board_text>");
+  expect(sent[0].user).not.toContain(png); // the model reads the board's text, not its image
   expect(sent[0].system).toContain("A missed core key point is a mistake.");
   expect(sent[0].system).toContain("including text written on the board");
-  expect(sent[0].output_config.format.schema.required).toContain("rubric");
+  expect(sent[0].schema!.required).toContain("rubric");
 
-  await req("/grade", post({ challengeId: "d:b1", answer: "Notes only" }, "claude")); // nothing drawn: the design rubric, text only
-  expect(typeof sent[1].messages[0].content).toBe("string");
-  expect(sent[1].output_config.format.schema.required).toContain("rubric");
+  await req("/grade", post({ challengeId: "d:b1", answer: "Notes only" }, "claude")); // nothing drawn: the design rubric, notes only
+  expect(sent[1].user).not.toContain("<board_text>");
+  expect(sent[1].schema!.required).toContain("rubric");
   await req("/grade", post({ challengeId: "d:w", answer: "x" }, "claude"));
-  expect(sent[2].output_config.format.schema.required).not.toContain("rubric");
+  expect(sent[2].schema!.required).not.toContain("rubric");
+
+  const refused = api({ grader: () => aiGrader(async () => ({ ...reply(""), finish: "content_filter" })) });
+  expect((await refused("/grade", post({ challengeId: "d:w", answer: "x" }, "claude2"))).status).toBe(502);
 });
 
 test("board challenges charge board_grade (7), drawn or notes only; written ones charge grade (2)", async () => {
@@ -375,19 +378,16 @@ test("interview: 1 credit a question, refunded when the model fails; answers sto
 });
 
 test("the interviewer sees the hidden challenge, the transcript and the question, on a fast model at low effort", async () => {
-  const sent: { model: string; output_config: unknown; system: string; messages: unknown[] }[] = [];
-  const client = { messages: { create: async (p: (typeof sent)[number]) => {
-    sent.push(p);
-    return { stop_reason: "end_turn", content: [{ type: "thinking", thinking: "", signature: "s" }, { type: "text", text: " Assume 2,000 clinics. " }] };
-  } } } as unknown as Anthropic;
-  const req = api({ interviewer: () => claudeInterviewer("k", client) });
+  const sent: ChatRequest[] = [];
+  const ai: Chat = async (r) => { sent.push(r); return reply(" Assume 2,000 clinics. "); };
+  const req = api({ interviewer: () => aiInterviewer(ai) });
   const res = await req("/interview", post({ challengeId: "d:b1", question: "How many clinics?", history: [{ q: "Regions?", a: "EU only." }] }, "asker3"));
   expect(await res.json()).toEqual({ answer: "Assume 2,000 clinics." });
-  expect(sent[0]).toMatchObject({ model: "claude-haiku-5-5", output_config: { effort: "low" } });
+  expect(sent[0]).toMatchObject({ fast: true, effort: "low" });
   expect(sent[0].system).toContain("<problem>\nDesign A\n</problem>");
   expect(sent[0].system).toContain("<reference_design>\nM\n</reference_design>");
   expect(sent[0].system).toContain("Never reveal, sketch or judge a design");
-  expect(sent[0].messages).toEqual([{ role: "user", content: "<transcript>\nQ: Regions?\nA: EU only.\n</transcript>\n\n<question>\nHow many clinics?\n</question>" }]);
+  expect(sent[0].user).toBe("<transcript>\nQ: Regions?\nA: EU only.\n</transcript>\n\n<question>\nHow many clinics?\n</question>");
 });
 
 test("a course with speech gets the stronger answer in the answer language, the rest in lang", () => {

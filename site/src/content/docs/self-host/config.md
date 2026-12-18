@@ -33,7 +33,10 @@ The server reads these at boot. It stops with an error when `APP_URL` or `BETTER
 
 | Variable | Required | Default | Use |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | no | | Grading, course builder, mock exams. Unset: AI features off |
+| `AI_API_KEY` | no | | Grading, course builder, mock exams. Unset: AI features off |
+| `AI_BASE_URL` | no | `https://openrouter.ai/api/v1` | OpenAI-compatible chat completions API. Web search, URL fetch and PDF reading in the course builder use OpenRouter's tools |
+| `AI_MODEL` | no | `deepseek/deepseek-v4-pro-0813` | Grading, stronger answers, course builder |
+| `AI_FAST_MODEL` | no | `deepseek/deepseek-v4.1-flash-1214` | Topic pre-check and mock interviewer replies |
 | `JOB_CONCURRENCY` | no | `2` | Background jobs at once |
 | `ELEVENLABS_API_KEY` | no | | Narration. Unset: hidden |
 | `ELEVENLABS_VOICES` | with key | | Comma list of voice ids; the first is the default |

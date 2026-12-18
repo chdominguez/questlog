@@ -25,7 +25,6 @@
   },
   "type": "module",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.7.0",
     "@aparajita/capacitor-secure-storage": "8.0.1",
     "@better-auth/api-key": "1.7.18",
     "@better-auth/kysely-adapter": "1.7.18",

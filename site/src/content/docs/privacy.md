@@ -26,14 +26,14 @@ We do not store card numbers. Payments are handled by Stripe on the web and by t
 
 | Service | What it does | What it receives |
 | --- | --- | --- |
-| Anthropic | AI course building, grading and stronger answers | Course requests, the files, notes and links you give the builder, and written answers you send for grading |
+| OpenRouter, and the provider it routes each request to | AI course building, grading and stronger answers | Course requests, the files, notes and links you give the builder, and written answers you send for grading |
 | ElevenLabs | Narrated lessons | Lesson text |
 | Stripe | Web payments, VAT and invoices | Your email and payment details |
 | RevenueCat | In-app purchases | Your account id and store purchase records |
 | Resend | Account emails | Your email address |
 | Apple, Google | Sign in with Apple or Google, push notifications | What their sign-in and push services need |
 
-Files you upload to the course builder are sent to Anthropic for that build and deleted from Anthropic's file storage within 24 hours.
+Files you upload to the course builder are kept on our server for that build and deleted within 24 hours. During the build they are sent to OpenRouter, which turns PDFs into text for the AI model.
 
 ## Legal basis
 
