@@ -12,7 +12,7 @@ Each episode has:
 ## Steps
 
 ```sh
-# 1. Write one episode script per level (needs ANTHROPIC_API_KEY). Existing files are skipped, so hand edits survive.
+# 1. Write one episode script per level with the server's AI provider (needs AI_API_KEY; AI_BASE_URL and AI_MODEL as in site/src/content/docs/self-host/config.md). Existing files are skipped, so hand edits survive.
 npx tsx --env-file=.env scripts/course-audio/episodes.ts courses-private/<id>/course.ts --out /tmp/<id>-audio --levels 1-6
 
 # 2. Render them (needs uv and ffmpeg). Repeated runs reuse cached clips from ~/.cache/course-audio.
