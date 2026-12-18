@@ -12,7 +12,7 @@ import flowLight from "../assets/shots/flow-d-light.webp";
 import flowDark from "../assets/shots/flow-d-dark.webp";
 
 const DEMO = "/demo/#/c/http-basics";
-const facts = ["11 challenge types", "TypeScript and Python katas", "FSRS review", "Answers graded by Claude", "AGPL, self-hostable"];
+const facts = ["11 challenge types", "TypeScript and Python katas", "FSRS review", "AI-graded answers", "AGPL, self-hostable"];
 const ways = [
   { name: "Library", text: "Free courses, reviewed before they go public.", href: "/learn/", link: "Start learning" },
   { name: "Build with AI", text: "From a topic and level, from your PDFs, notes, a URL or a repo, or from web research with citations. Your first course from a topic is free.", href: "/ai/topic/", link: "Build a course" },
@@ -34,7 +34,7 @@ const ways = [
       </article>
       <article class="cell graded">
         <h3>Explain it, get <mark>graded</mark></h3>
-        <p>Type or dictate an answer. Claude scores it against the key points and shows the ones you missed.</p>
+        <p>Type or dictate an answer. The AI grader scores it against the key points and shows the ones you missed.</p>
       </article>
       <article class="cell">
         <h3>Code that runs</h3>
@@ -91,13 +91,13 @@ const ways = [
       <h2>Yours to run</h2>
       <dl>
         <dt>One container</dt><dd>Docker or Fly, SQLite with continuous backups.</dd>
-        <dt>Your key</dt><dd>Bring <code>ANTHROPIC_API_KEY</code> and every AI feature runs unmetered.</dd>
+        <dt>Your key</dt><dd>Bring an OpenRouter key as <code>AI_API_KEY</code> and every AI feature runs unmetered.</dd>
         <dt>Open licenses</dt><dd>App AGPL-3.0, course format MIT, library courses CC BY 4.0. <a href="/license/">Licenses</a></dd>
       </dl>
       <a class="q-link" href="/self-host/docker/">Self-host Questie</a>
     </div>
     <pre class="term"><code><span class="dim"># .env</span>
-ANTHROPIC_API_KEY=sk-ant-...
+AI_API_KEY=sk-or-...
 
 <span class="dim">$</span> docker compose up -d</code></pre>
   </section>

@@ -24,7 +24,10 @@ export interface Env {
   APPLE_KEY_ID?: string;
   APPLE_PRIVATE_KEY?: string;
   APPLE_BUNDLE_ID?: string;
-  ANTHROPIC_API_KEY?: string;
+  AI_BASE_URL: string; // OpenAI-compatible chat completions API; web search, web fetch and PDF parsing are OpenRouter's
+  AI_API_KEY?: string; // unset = AI features off
+  AI_MODEL: string; // grading, stronger answers, the course builder
+  AI_FAST_MODEL: string; // topic pre-check, mock interviewer replies
   JOB_CONCURRENCY: number;
   ELEVENLABS_API_KEY?: string;
   ELEVENLABS_VOICES: string[]; // first is the default
@@ -86,7 +89,10 @@ export function readEnv(src: Src = process.env): Omit<Env, "DB"> {
     APPLE_KEY_ID: s("APPLE_KEY_ID"),
     APPLE_PRIVATE_KEY: s("APPLE_PRIVATE_KEY"),
     APPLE_BUNDLE_ID: s("APPLE_BUNDLE_ID"),
-    ANTHROPIC_API_KEY: s("ANTHROPIC_API_KEY"),
+    AI_BASE_URL: (s("AI_BASE_URL") ?? "https://openrouter.ai/api/v1").replace(/\/+$/, ""),
+    AI_API_KEY: s("AI_API_KEY"),
+    AI_MODEL: s("AI_MODEL") ?? "deepseek/deepseek-v4-pro-0813",
+    AI_FAST_MODEL: s("AI_FAST_MODEL") ?? "deepseek/deepseek-v4.1-flash-1214",
     JOB_CONCURRENCY: Math.max(1, int("JOB_CONCURRENCY", s("JOB_CONCURRENCY"), 2)),
     ELEVENLABS_API_KEY: s("ELEVENLABS_API_KEY"),
     ELEVENLABS_VOICES: voices,

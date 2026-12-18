@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// One serial flow against server/e2e.ts (real app and API, fake Anthropic, Stripe, ElevenLabs, Resend, FCM).
+// One serial flow against server/e2e.ts (real app and API, fake AI, Stripe, ElevenLabs, Resend, FCM).
 const PORT = 8799;
 export default defineConfig({
   testDir: "e2e",

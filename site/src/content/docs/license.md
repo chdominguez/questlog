@@ -17,7 +17,7 @@ Questie is open source, in three parts with three licenses.
 
 **Learners.** The courses you build are yours. Export your progress, notes, answers and courses at any time, and run them on your own copy of Questie. See [Export your data](/self-host/export/).
 
-**Self-hosters.** Run the app for yourself, your team or your school, with your own Anthropic key and every AI feature unmetered. If you change the app and offer it to others over a network, the AGPL asks you to offer them your changed source too.
+**Self-hosters.** Run the app for yourself, your team or your school, with your own AI key and every AI feature unmetered. If you change the app and offer it to others over a network, the AGPL asks you to offer them your changed source too.
 
 **Course authors and tool builders.** The format is MIT. Write courses with any tool, build your own player or converter, or ship the schema in a closed product. Point `"$schema"` at [/schema/course.json](/schema/course.json) for editor checks.
 

@@ -2,7 +2,7 @@
 title: Export your data
 ---
 
-Everything lives in one SQLite file and plain course files. Questie needs no outside service to run: without `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY` and Stripe keys it runs fully offline, with self-rated written answers.
+Everything lives in one SQLite file and plain course files. Questie needs no outside service to run: without `AI_API_KEY`, `ELEVENLABS_API_KEY` and Stripe keys it runs fully offline, with self-rated written answers.
 
 ## From the app
 

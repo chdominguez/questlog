@@ -1,6 +1,6 @@
 # Questie
 
-A personal learning platform where every course is a quest. Theory cards you can step through, challenges that cost lives, katas that run in the browser, written answers graded by Claude, and spaced repetition that brings back what you missed.
+A personal learning platform where every course is a quest. Theory cards you can step through, challenges that cost lives, katas that run in the browser, written answers graded by AI, and spaced repetition that brings back what you missed.
 
 Courses are plain files in git, validated by one schema, so you (or Claude) can add a new one in minutes.
 
@@ -9,7 +9,7 @@ Courses are plain files in git, validated by one schema, so you (or Claude) can 
 - **Courses as maps.** Levels unlock in order. Each level is theory cards, then challenges: quiz, multi-select and true/false, match, cloze, sort, flashcard, put-in-order, find-the-bug, written answer, coding kata. Three lives per level, up to three stars.
 - **Theory that moves.** Markdown, highlighted code, Mermaid diagrams, step-through code traces with live variables, animated request flows with real payloads, and images, GIFs, video and audio.
 - **Katas.** TypeScript in a Monaco editor, tests run in a Web Worker.
-- **Written answers graded by Claude** against a model answer and key points, with a stronger version of your answer. Each course sets its grader persona and language.
+- **Written answers graded by AI** against a model answer and key points, with a stronger version of your answer. Each course sets its grader persona and language.
 - **Spaced repetition.** Every challenge you meet becomes an [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) card. Misses come back right away, hits come back days later. One review queue across all courses.
 - **XP, ranks, combo multipliers, sounds, confetti.**
 - **Notes** in Markdown, tagged and linked to courses, that Claude can turn into a course.
@@ -26,7 +26,7 @@ npm run validate   # just the courses, with readable errors
 npm run e2e        # Playwright: the whole product flow against server/e2e.ts (fake AI, Stripe, mail)
 ```
 
-The server needs `APP_URL` and `BETTER_AUTH_SECRET` (`openssl rand -hex 32`); `npm start` reads them from `.env` (start from `.env.example`). Grading and the course builder need `ANTHROPIC_API_KEY`; without it you rate your own answers. Every variable: [questie.app/self-host/config](https://questie.app/self-host/config/).
+The server needs `APP_URL` and `BETTER_AUTH_SECRET` (`openssl rand -hex 32`); `npm start` reads them from `.env` (start from `.env.example`). Grading and the course builder need `AI_API_KEY`, an [OpenRouter](https://openrouter.ai) key; without it you rate your own answers. Every variable: [questie.app/self-host/config](https://questie.app/self-host/config/).
 
 ## Add a course
 
@@ -84,7 +84,7 @@ First deploy after the rename (owner box):
 
 ### Secrets: Infisical (owner box)
 
-`$BOX/.env` is rendered by the Infisical Agent (user unit `infisical-agent-questie-web`) from the `questie-web` project, env `prod`: `ANTHROPIC_API_KEY` in `/`, every other key in `/questie`. Don't edit `$BOX/.env` by hand: the Agent rewrites it on the next change or restart. The Infisical registry on the box lists every key and what reads it.
+`$BOX/.env` is rendered by the Infisical Agent (user unit `infisical-agent-questie-web`) from the `questie-web` project, env `prod`: `AI_API_KEY` is the `shared` project's `OPENROUTER_API_KEY`, every other key is in `/questie`. Don't edit `$BOX/.env` by hand: the Agent rewrites it on the next change or restart. The Infisical registry on the box lists every key and what reads it.
 
 To change or rotate a value:
 
