@@ -5,7 +5,7 @@ sidebar:
   order: 6.5
 ---
 
-Whiteboard challenges are system design interviews you can run any day. You draw the design, write or dictate your notes beside it and question an AI interviewer about the requirements. Claude then grades the board and the notes together as one design, with a score from 0 to 10 for each of requirements, data model, API, architecture and trade-offs.
+Whiteboard challenges are system design interviews you can run any day. You draw the design, write or dictate your notes beside it and question an AI interviewer about the requirements. The AI grader then grades the board and the notes together as one design, with a score from 0 to 10 for each of requirements, data model, API, architecture and trade-offs.
 
 ## Answer on the board
 
@@ -32,13 +32,12 @@ Your questions and its answers appear under your notes, go to the grader with th
 
 ## Grade
 
-Press **Grade** when your design is ready, or Ctrl+Enter / Cmd+Enter in the notes. Claude gets:
+Press **Grade** when your design is ready, or Ctrl+Enter / Cmd+Enter in the notes. The grader gets:
 
-- A snapshot of your board, on a white background whatever your theme.
 - The text read off the board: every label, and every arrow between two shapes as `From → To (label)`. Snap your arrows to the boxes they connect and the grader reads each link.
 - Your notes, with your questions to the interviewer and its answers.
 
-It grades all three as one design, on five areas:
+It grades both as one design, on five areas:
 
 | Area | A strong answer |
 |---|---|

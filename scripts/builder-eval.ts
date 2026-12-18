@@ -1,7 +1,7 @@
-// Builder eval (BLD-13): builds each topic with the real Anthropic API and reports the outcome and token usage per build.
+// Builder eval (BLD-13): builds each topic with the real AI API (AI_MODEL's default) and reports the outcome, tokens and cost per build.
 // Costs money, so it is run by hand, never in CI. From the repo root:
 //   npm run build:server && npx vite build --ssr scripts/builder-eval.ts --outDir dist-server/eval
-//   ANTHROPIC_API_KEY=... node dist-server/eval/builder-eval.js [topics.txt]   (one topic per line)
+//   AI_API_KEY=... node dist-server/eval/builder-eval.js [topics.txt]   (one topic per line)
 import { readFileSync } from "node:fs";
 import { defaultDeps } from "../server/api";
 import "../server/builder"; // registers the build handler
@@ -12,9 +12,9 @@ import { enqueue, startJobs, type JobRow } from "../server/jobs";
 const TOPICS = ["Rust ownership and borrowing", "SQL window functions", "HTTP caching headers", "Git rebase vs merge", "Python asyncio basics"];
 const topics = process.argv[2] ? readFileSync(process.argv[2], "utf8").split("\n").map((t) => t.trim()).filter(Boolean) : TOPICS;
 
-if (!process.env.ANTHROPIC_API_KEY) { console.error("Set ANTHROPIC_API_KEY"); process.exit(1); }
+if (!process.env.AI_API_KEY) { console.error("Set AI_API_KEY"); process.exit(1); }
 const db = memoryDb();
-const env = testEnv(db, { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, JOB_CONCURRENCY: 1 });
+const env = testEnv(db, { AI_API_KEY: process.env.AI_API_KEY, JOB_CONCURRENCY: 1 });
 const stop = startJobs(env, defaultDeps());
 
 let ok = 0;

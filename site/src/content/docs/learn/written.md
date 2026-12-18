@@ -59,4 +59,4 @@ Every attempt is saved with its score, stronger answer and corrections. Open **P
 
 If grading fails, the 2 credits come back at once and you can rate yourself instead. If a stronger answer fails, the 3 credits come back and you can press **Retry**. Refunds show in your [credit history](/learn/credits/).
 
-Self-hosting? With your own `ANTHROPIC_API_KEY`, grading is unmetered with your own key. See [Configuration](/self-host/config/).
+Self-hosting? With your own `AI_API_KEY`, grading is unmetered with your own key. See [Configuration](/self-host/config/).

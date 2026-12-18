@@ -1,6 +1,6 @@
 ---
 title: Grader and mock exams
-description: Set how Claude grades written answers in your course, and add a timed mock exam.
+description: Set how the AI grades written answers in your course, and add a timed mock exam.
 sidebar: { order: 6 }
 ---
 
@@ -12,7 +12,7 @@ sidebar: { order: 6 }
 
 ## Grader persona
 
-`grader.persona` tells Claude who is grading written answers and how strict to be. Name the role, the bar for 10, 7, 5 and 3, and the tone of the stronger answer.
+`grader.persona` tells the AI grader who is grading written answers and how strict to be. Name the role, the bar for 10, 7, 5 and 3, and the tone of the stronger answer.
 
 ```json
 {

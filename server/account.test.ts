@@ -1,7 +1,10 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { deleteUserFiles, purgeUser } from "./account";
+import { deleteUserFiles, purgeUser, uploadPath } from "./account";
 import { memoryDb } from "./db";
+import { testEnv } from "./env";
 
 const now = "2026-11-22T00:00:00.000Z";
 // One row per per-user table (docs/design/questie.md 3.6), for user `u`.
@@ -51,21 +54,19 @@ test("purgeUser empties every per-user table for that user, rows under claimed i
   });
 });
 
-test("deleteUserFiles removes the user's uploads from the Files API; a failed delete leaves the row ownerless for the sweep", async () => {
-  const db = memoryDb();
-  db.tx((q) => {
+test("deleteUserFiles removes the user's upload files; a failed delete leaves the row ownerless for the sweep", async () => {
+  const env = testEnv(memoryDb(), { MEDIA_DIR: mkdtempSync(join(tmpdir(), "questie-account-")) });
+  env.DB.tx((q) => {
     for (const [id, user, file] of [["a", "u", "f_ok"], ["b", "u", "f_gone"], ["c", "u", "f_err"], ["d", "v", "f_v"]]) {
       q.run("INSERT INTO uploads (id, user_id, file_id, name, bytes, created_at) VALUES (?, ?, ?, 'n', 1, ?)", id, user, file, now);
     }
   });
-  const deleted: string[] = [];
-  const client = { files: { delete: async (id: string) => {
-    if (id === "f_gone") throw new Anthropic.NotFoundError(404, undefined, "gone", new Headers());
-    if (id === "f_err") throw new Error("down");
-    deleted.push(id);
-  } } } as unknown as Anthropic;
+  mkdirSync(uploadPath(env, "f_err"), { recursive: true }); // a folder: rm without recursive fails
+  writeFileSync(join(uploadPath(env, "f_err"), "x"), "x");
+  for (const f of ["f_ok", "f_v"]) writeFileSync(uploadPath(env, f), "%PDF-");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  await deleteUserFiles(db, client, "u");
-  expect(deleted).toEqual(["f_ok"]);
-  expect(db.tx((q) => q.all("SELECT id, user_id FROM uploads ORDER BY id"))).toEqual([{ id: "c", user_id: "" }, { id: "d", user_id: "v" }]);
+  await deleteUserFiles(env, "u");
+  expect(existsSync(uploadPath(env, "f_ok"))).toBe(false);
+  expect(existsSync(uploadPath(env, "f_v"))).toBe(true);
+  expect(env.DB.tx((q) => q.all("SELECT id, user_id FROM uploads ORDER BY id"))).toEqual([{ id: "c", user_id: "" }, { id: "d", user_id: "v" }]);
 });

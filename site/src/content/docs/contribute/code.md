@@ -14,7 +14,7 @@ Use Node 24.
 git clone https://github.com/chdominguez/questlog.git questie
 cd questie
 npm ci
-cp .env.example .env    # add ANTHROPIC_API_KEY for grading and AI courses
+cp .env.example .env    # add AI_API_KEY (OpenRouter) for grading and AI courses
 npm run server          # API on :8787, SQLite in data/
 npm run dev             # app on :5173, proxies /api
 ```
@@ -38,7 +38,7 @@ npm run validate    # courses only, readable errors
 npm run site:build  # this website, the schema reference and the demo
 ```
 
-Tests never call paid services: Stripe, RevenueCat, Anthropic, ElevenLabs, Resend and FCM are faked in tests. Keep it that way.
+Tests never call paid services: Stripe, RevenueCat, the AI API, ElevenLabs, Resend and FCM are faked in tests. Keep it that way.
 
 ## Open a pull request
 
