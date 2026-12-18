@@ -11,7 +11,7 @@ fly launch --no-deploy --copy-config
 fly volumes create questie_data --size 3 --region fra
 fly storage create            # Tigris bucket; sets AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, BUCKET_NAME
 fly secrets set LITESTREAM_BUCKET=<bucket name> LITESTREAM_ENDPOINT=https://fly.storage.tigris.dev LITESTREAM_REGION=auto
-fly secrets set APP_URL=https://<app>.fly.dev BETTER_AUTH_SECRET=$(openssl rand -hex 32) ANTHROPIC_API_KEY=sk-ant-...
+fly secrets set APP_URL=https://<app>.fly.dev BETTER_AUTH_SECRET=$(openssl rand -hex 32) AI_API_KEY=sk-or-...
 fly deploy --build-arg COMMIT=$(git rev-parse HEAD)
 fly scale count 1
 ```

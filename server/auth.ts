@@ -78,7 +78,7 @@ export function authOptions(env: Env, sqlite: DatabaseSync, deps: Deps): BetterA
         enabled: true,
         beforeDelete: async (user) => {
           await cancelForUser(env.DB, env, deps, user.id);
-          await deleteUserFiles(env.DB, deps.anthropic(env), user.id);
+          await deleteUserFiles(env, user.id);
           purgeUser(env.DB, user.id);
         },
       },
@@ -151,7 +151,7 @@ export function meRoutes(_deps: Deps): Hono<App> {
       user: a.id, email: a.email, name: a.name, ...(a.image && { image: a.image }),
       admin: isAdmin(a, c.env),
       aliases: aliasesOf(c.env.DB, a.id),
-      features: { ai: !!c.env.ANTHROPIC_API_KEY, billing: metered(c.env), narration: !!c.env.ELEVENLABS_API_KEY },
+      features: { ai: !!c.env.AI_API_KEY, billing: metered(c.env), narration: !!c.env.ELEVENLABS_API_KEY },
       credits: credits(c.env.DB, c.env, a.id),
       limits: { uploadMaxBytes: BUILD.uploadMaxBytes, uploadMaxFiles: BUILD.uploadMaxFiles },
     } satisfies Me);
