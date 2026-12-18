@@ -28,3 +28,4 @@ dist-e2e
 docs/design/review-ux/
 .vitest/
 docs/design/qa/
+__pycache__/
