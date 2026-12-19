@@ -73,23 +73,14 @@ fly deploy                     # Fly.io, see fly.toml
 
 Put TLS in front (Caddy: `app.example.com { reverse_proxy 127.0.0.1:8790 }`). Sign-in is built in; no login proxy. Set `LITESTREAM_BUCKET` and its keys to stream every write to the bucket; on start the container restores the database when the volume is empty. Guides: [Docker](https://questie.app/self-host/docker/), [Fly](https://questie.app/self-host/fly/), [config](https://questie.app/self-host/config/), [backups](https://questie.app/self-host/backups/), [upgrading from Questlog](https://questie.app/self-host/upgrade/).
 
-Every push to `main` redeploys through `.github/workflows/deploy.yml` on a self-hosted runner on the host.
+Every push to `main` redeploys through `.github/workflows/deploy.yml` on a self-hosted runner on the host. `BOX` is the host directory with the box-local files (`.env`, `data/`, `courses-private/`, `docker-compose.override.yml`); set it in `${XDG_CONFIG_HOME:-~/.config}/questie/deploy.conf` on the runner host (copy `deploy.conf.example`). The deploy fails without it. To rename the runner label: relabel the host runner first, then change `runs-on` in `deploy.yml`.
 
-First deploy after the rename (owner box):
+### Secrets
 
-1. Add `APP_URL`, `BETTER_AUTH_SECRET` and the other new vars to `$BOX/.env`. Drop `USER_HEADER`, `NAME_HEADER`, `LOGOUT_URL`.
-2. Caddy reaches the container on the `frontend` network. The container is now `questie`: point Caddy at `questie:8787`, or add `aliases: [questlog]` under `frontend` in `$BOX/docker-compose.override.yml`. Remove the oauth2-proxy `forward_auth` for the app.
-3. Merge. The workflow brings the old `questlog` project down, then starts `questie` on the same port and volume (`questlog.db` keeps its name).
-4. Later, to rename the runner: relabel the host runner `questie` first, then change `runs-on` in `deploy.yml`.
+If a secret manager agent (for example the Infisical Agent) renders `$BOX/.env`, don't edit it by hand: the agent rewrites it. To change or rotate a value:
 
-### Secrets: Infisical (owner box)
-
-`$BOX/.env` is rendered by the Infisical Agent (user unit `infisical-agent-questie-web`) from the `questie-web` project, env `prod`: `AI_API_KEY` is the `shared` project's `OPENROUTER_API_KEY`, every other key is in `/questie`. Don't edit `$BOX/.env` by hand: the Agent rewrites it on the next change or restart. The Infisical registry on the box lists every key and what reads it.
-
-To change or rotate a value:
-
-1. Change it in Infisical.
-2. Within a minute the Agent rewrites `$BOX/.env`.
+1. Change it in the secret manager.
+2. Wait for the agent to rewrite `$BOX/.env`.
 3. Redeploy so the container picks it up: `gh workflow run deploy.yml`.
 
 Rotating `BETTER_AUTH_SECRET` signs everyone out. `VAPID_PUBLIC` and `VAPID_PRIVATE` go together, and existing push subscriptions stop.

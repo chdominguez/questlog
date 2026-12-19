@@ -11,7 +11,7 @@ jobs:
         with:
           filters: |
             open: [courses/**, src/course/schema.ts, src/course/authoring.ts, shared/media.ts, scripts/schema-ref.ts, plugins/questie/**, site/src/content/docs/authoring/**]
-      - if: steps.f.outputs.open == 'true' && github.event.pull_request.user.login != 'chdominguez'
+      - if: steps.f.outputs.open == 'true' && github.event.pull_request.user.login != github.repository_owner
         run: |
           for c in $(git rev-list --no-merges ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
             who=$(git show -s --format='%an <%ae>' "$c")

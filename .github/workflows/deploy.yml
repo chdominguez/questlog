@@ -2,7 +2,8 @@ name: Deploy
 
 # Every push to main tests, rebuilds and restarts the container on the self-hosted runner.
 # Box-local files live in BOX (gitignored there): .env (app env, see self-host/config), data/, courses-private/,
-# docker-compose.override.yml (joins Caddy's network).
+# docker-compose.override.yml (joins Caddy's network). BOX comes from the runner host's
+# ${XDG_CONFIG_HOME:-~/.config}/questie/deploy.conf (see deploy.conf.example).
 # The runner label stays `questlog` until the host runner is relabelled (runbook in README).
 on:
   push:
@@ -16,14 +17,18 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  BOX: /home/user/Developer/questlog
-
 jobs:
   deploy:
     runs-on: [self-hosted, questlog]
     steps:
       - uses: actions/checkout@v4
+      - name: Load host config
+        run: |
+          f="${XDG_CONFIG_HOME:-$HOME/.config}/questie/deploy.conf"
+          [ -f "$f" ] || { echo "::error::$f not found: copy deploy.conf.example there and set BOX"; exit 1; }
+          . "$f"
+          [ -n "${BOX:-}" ] || { echo "::error::BOX is not set in $f (see deploy.conf.example)"; exit 1; }
+          echo "BOX=$BOX" >> "$GITHUB_ENV"
       - name: Private courses
         run: |
           git -C "$BOX/courses-private" pull --ff-only || true
@@ -33,10 +38,9 @@ jobs:
       - run: npm test
       - name: Build and restart
         env:
-          DATA_DIR: ${{ env.BOX }}/data
-          ENV_FILE: ${{ env.BOX }}/.env
           COMMIT: ${{ github.sha }}
         run: |
+          export DATA_DIR="$BOX/data" ENV_FILE="$BOX/.env"
           # The project was called questlog before the rename; free its port first.
           docker compose -p questlog down --remove-orphans || true
           docker compose -f docker-compose.yml -f "$BOX/docker-compose.override.yml" up -d --build

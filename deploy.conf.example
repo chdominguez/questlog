@@ -1,0 +1,4 @@
+# Deploy settings for the self-hosted runner host. Copy to
+# ${XDG_CONFIG_HOME:-~/.config}/questie/deploy.conf on that host (outside the repo).
+# BOX: directory that holds the box-local files (.env, data/, courses-private/, docker-compose.override.yml).
+BOX=/path/to/questie
