@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { checkEpisode, pickLevels, type Episode } from "./episodes";
 
 const ep = (say: string): Episode => ({
-  title: "1 · Test", lang: "es-ES", speech: "zh-CN", intro: "", itemsIntro: "",
-  items: [{ meaning: "música", say, example: "我喜欢听音乐。", exampleMeaning: "Me gusta la música." }],
-  dialogueIntro: "", dialogue: [{ speaker: "A", say: "你好！", meaning: "Hola." }], dialogueAgain: "",
-  quizIntro: "", quiz: [{ ask: "¿Cómo dices música?", answer: "音乐" }], outro: "",
+  title: "1 · Test", lang: "en-US", speech: "zh-CN", intro: "", itemsIntro: "",
+  items: [{ meaning: "music", say, example: "我喜欢听音乐。", exampleMeaning: "I like music." }],
+  dialogueIntro: "", dialogue: [{ speaker: "A", say: "你好！", meaning: "Hello." }], dialogueAgain: "",
+  quizIntro: "", quiz: [{ ask: "How do you say music?", answer: "音乐" }], outro: "",
 });
 
 describe("course audio episodes", () => {

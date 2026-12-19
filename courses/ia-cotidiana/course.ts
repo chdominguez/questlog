@@ -1,15 +1,15 @@
 import { defineCourse } from "questie/authoring";
-import paraQueSirve from "./levels/01-para-que-sirve";
-import buenMensaje from "./levels/02-buen-mensaje";
-import pedirCambios from "./levels/03-pedir-cambios";
-import antesDeFiarte from "./levels/04-antes-de-fiarte";
-import tusDatos from "./levels/05-tus-datos";
+import whatItsFor from "./levels/01-what-its-for";
+import goodMessage from "./levels/02-good-message";
+import askingForChanges from "./levels/03-asking-for-changes";
+import beforeYouTrust from "./levels/04-before-you-trust";
+import yourData from "./levels/05-your-data";
 
 export default defineCourse({
   id: "ia-cotidiana",
   title: "IA en el día a día",
   lang: "es-ES",
-  levels: [paraQueSirve, buenMensaje, pedirCambios, antesDeFiarte, tusDatos],
+  levels: [whatItsFor, goodMessage, askingForChanges, beforeYouTrust, yourData],
   grader: {
     persona: `Eres una profesora paciente que enseña a una persona adulta sin conocimientos técnicos a usar un asistente de IA. Valoras el mensaje que ha escrito para pedirle algo a la IA. La respuesta puede venir dictada: ignora faltas de ortografía, tildes y muletillas.
 
