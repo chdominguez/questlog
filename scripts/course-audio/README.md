@@ -31,11 +31,11 @@ Plain JSON, so you can also write or fix episodes by hand:
 
 ```json
 {
-  "title": "Lesson 1 · Hobbies", "lang": "es-ES", "speech": "zh-CN",
+  "title": "Lesson 1 · Hobbies", "lang": "en-US", "speech": "zh-CN",
   "intro": "…", "itemsIntro": "…",
-  "items": [{ "meaning": "Música.", "say": "音乐", "note": "Optional tip, may quote [[快乐]].", "example": "我很喜欢听音乐。", "exampleMeaning": "Me gusta mucho escuchar música." }],
-  "dialogueIntro": "…", "dialogue": [{ "speaker": "A", "say": "你的爱好是什么？", "meaning": "¿Cuál es tu afición?" }], "dialogueAgain": "…",
-  "quizIntro": "…", "quiz": [{ "ask": "¿Cómo dices: tengo que irme?", "answer": "我得走了。" }],
+  "items": [{ "meaning": "Music.", "say": "音乐", "note": "Optional tip, may quote [[快乐]].", "example": "我很喜欢听音乐。", "exampleMeaning": "I really like listening to music." }],
+  "dialogueIntro": "…", "dialogue": [{ "speaker": "A", "say": "你的爱好是什么？", "meaning": "What is your hobby?" }], "dialogueAgain": "…",
+  "quizIntro": "…", "quiz": [{ "ask": "How do you say: I have to go?", "answer": "我得走了。" }],
   "outro": "…"
 }
 ```

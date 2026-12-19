@@ -11,12 +11,12 @@ import type { GradeInput } from "./grader";
 const course = resolve(CourseSchema.parse({
   id: "t", title: "T", lang: "es-ES", grader: { persona: "Strict." },
   levels: [{ id: "l1", order: 1, title: "L", theory: [], challenges: [
-    { id: "w", type: "written", prompt: "¿Qué es X?", model: "X es Y", keyPoints: ["a", "b"] },
+    { id: "w", type: "written", prompt: "What is X?", model: "X is Y", keyPoints: ["a", "b"] },
     { id: "q", type: "quiz", prompt: "P", options: ["a", "b"], answer: 0 },
   ] }],
 }));
 
-const grade: Grade = { score: 7, covered: ["a"], missing: ["b"], mistakes: [], improved: "Yo lo haría así." };
+const grade: Grade = { score: 7, covered: ["a"], missing: ["b"], mistakes: [], improved: "I would do it this way." };
 const json = (method: string, body: unknown) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const post = (body: unknown) => json("POST", body);
 
@@ -80,10 +80,10 @@ test("grade validates, looks the challenge up and calls the grader with the cour
   expect((await app.req("/grade", post({ challengeId: "t:q", answer: "x" }))).status).toBe(400);
   expect((await app.req("/grade", post({ challengeId: "t:nope", answer: "x" }))).status).toBe(404);
   expect((await app.req("/grade", post({ challengeId: "other:w", answer: "x" }))).status).toBe(404);
-  const res = await app.req("/grade", post({ challengeId: "t:w", answer: "X es algo", prompt: "ignored" }));
+  const res = await app.req("/grade", post({ challengeId: "t:w", answer: "X is something", prompt: "ignored" }));
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual(grade);
-  expect(seen).toEqual([{ prompt: "¿Qué es X?", model: "X es Y", keyPoints: ["a", "b"], answer: "X es algo", lang: "es-ES", persona: "Strict." }]);
+  expect(seen).toEqual([{ prompt: "What is X?", model: "X is Y", keyPoints: ["a", "b"], answer: "X is something", lang: "es-ES", persona: "Strict." }]);
 });
 
 test("grader failure returns 502", async () => {
@@ -96,7 +96,7 @@ test("grader failure returns 502", async () => {
 test("save, list and export round-trip", async () => {
   const app = api();
   expect(await (await app.req("/answers")).json()).toEqual([]);
-  const base = { challengeId: "t:c1", levelId: "t:l1", prompt: "¿Qué es X?", answer: "Primera", source: "typed" };
+  const base = { challengeId: "t:c1", levelId: "t:l1", prompt: "What is X?", answer: "First", source: "typed" };
   expect((await app.req("/answers", post({ ...base, source: "voice" }))).status).toBe(400);
   expect((await app.req("/answers", post({ ...base, challengeId: "c1" }))).status).toBe(400);
   expect((await app.req("/answers", post({ ...base, grade: { score: "9" } }))).status).toBe(400);
@@ -107,34 +107,34 @@ test("save, list and export round-trip", async () => {
   const a1 = (await r1.json()) as SavedAnswer;
   expect(a1.id).toBeTruthy();
   expect(a1.grade).toBeUndefined();
-  await app.req("/answers", post({ ...base, answer: "Segunda", source: "mixed", seconds: 42, grade: { ...grade, score: 14 } }));
+  await app.req("/answers", post({ ...base, answer: "Second", source: "mixed", seconds: 42, grade: { ...grade, score: 14 } }));
   expect((await app.req("/answers", post({ ...base, selfScore: 11 }))).status).toBe(400);
   expect((await app.req("/answers", post({ ...base, selfScore: "9" }))).status).toBe(400);
-  await app.req("/answers", post({ ...base, challengeId: "t:c2", prompt: "¿Y Z?", answer: "Otra", selfScore: 6 }));
+  await app.req("/answers", post({ ...base, challengeId: "t:c2", prompt: "And Z?", answer: "Other", selfScore: 6 }));
 
   const all = (await (await app.req("/answers")).json()) as SavedAnswer[];
-  expect(all.map((a) => a.answer)).toEqual(["Otra", "Segunda", "Primera"]);
+  expect(all.map((a) => a.answer)).toEqual(["Other", "Second", "First"]);
   expect(all[1].grade?.score).toBe(10);
   expect(all[1].seconds).toBe(42);
   expect(all[0].selfScore).toBe(6);
   expect(all[1].selfScore).toBeUndefined();
   expect(all[2]).toEqual(a1);
   const c1 = (await (await app.req("/answers?challengeId=t:c1")).json()) as SavedAnswer[];
-  expect(c1.map((a) => a.answer)).toEqual(["Segunda", "Primera"]);
+  expect(c1.map((a) => a.answer)).toEqual(["Second", "First"]);
   expect((await env.DB.prepare("SELECT DISTINCT course_id, user_id FROM answers").all()).results).toEqual([{ course_id: "t", user_id: "u" }]);
 
   const exp = await app.req("/export");
   expect(exp.headers.get("content-type")).toContain("text/markdown");
   const md = await exp.text();
   expect(md).toContain("## t:l1");
-  expect(md).toContain("### ¿Qué es X?");
-  expect(md).toContain("### ¿Y Z?");
-  expect(md.indexOf("Primera")).toBeLessThan(md.indexOf("Segunda"));
+  expect(md).toContain("### What is X?");
+  expect(md).toContain("### And Z?");
+  expect(md.indexOf("First")).toBeLessThan(md.indexOf("Second"));
   expect(md).toContain("10/10");
   expect(md).toContain("6/10 (self-rated)");
   expect(md).toContain("ungraded");
   expect(md).toContain("- b");
-  expect(md).toContain("Yo lo haría así.");
+  expect(md).toContain("I would do it this way.");
 });
 
 test("a board answer saves its scene apart: lists leave it out, only its owner reads it back", async () => {
